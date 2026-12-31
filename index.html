@@ -157,7 +157,7 @@ function rapikan(){
 async function muat(pertama){
  try{
    let r=await fetch(FIREBASE_URL+"/aplikasiKelas.json");
-   let hasil=await http://r.json();
+   let hasil=await r["json"]();
    if(hasil){data=hasil;rapikan()}
    else if(pertama){await simpan()}
    $("status").textContent="Tersambung online";    isiPilihanNama();    if(!$("halApp").classList.contains("hidden")){
@@ -204,11 +204,11 @@ function isiPilihanNama(){
  $("halApp").classList.remove("hidden");
  $("salam").textContent=(peran=="guru"?"Selamat datang, Pak Guru":"Halo, "+namaAktif)+" - Kelas "+kelasAktif;
  $("infoAtas").textContent="Sedang membuka Kelas "+kelasAktif;
- http://document.querySelectorAll(".guruSaja").forEach(x=>x.classList.toggle("hidden",peran!="guru"));
+ document["querySelectorAll"](".guruSaja").forEach(x=>x.classList.toggle("hidden",peran!="guru"));
  $("btnKirim").classList.toggle("hidden",peran=="guru");
  bukaTab("materi");
 }
-function keluar(){location.reload()}
+function keluar(){location["reload"]()}
 function bukaTab(t){
  tabAktif=t;
  $("tabMateri").classList.toggle("hidden",t!="materi");
@@ -244,7 +244,7 @@ async function kirimJawaban(){
  let benar=0;
  d().soal.forEach((x,i)=>{
    if(x.jenis=="pg"){
-     let j=document.querySelector('input[name="s'+i+'"]:checked');
+     let j=document["querySelector"]('input[name="s'+i+'"]:checked');
      if(j&&j.value==x.kunci)benar++;
    }else{
      let j=$("isian"+i).value.trim().toLowerCase();
