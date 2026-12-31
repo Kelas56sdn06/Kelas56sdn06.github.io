@@ -72,9 +72,10 @@ function renderNilai(){let d=kd(); let h="<h2>Nilai Kelas "+kelasAktif+"</h2>"; 
 function hapusNilai(){if(confirm("Hapus semua nilai kelas ini?")){kd().nilai=[]; simpan();}}
 function hariIni(){return new Date().toISOString().slice(0,10);}
 function renderAbsen(){let d=kd(); let tgl=hariIni(); if(!d.absensi[tgl]){d.absensi[tgl]={};} let h="<h2>Absen Kelas "+kelasAktif+"</h2><p>"+tgl+"</p>"; if(d.siswa.length===0){h+="<p>Belum ada siswa. Tambah dulu di Tugas.</p>";} for(let i=0;i<d.siswa.length;i++){let nama=namaDari(d.siswa[i]); let st=d.absensi[tgl][nama]||""; h+="<div class='baris'><span>"+aman(nama)+"</span><span>"; if(guru){let kode=["H","S","I","A"]; for(let j=0;j<4;j++){let warna=kode[j]===st?"hijau":"abu"; h+="<button class='"+warna+"' onclick=\"setAbsen('"+nama.replace(/'/g,"")+"','"+kode[j]+"')\">"+kode[j]+"</button>";}}else{h+="<b>"+aman(st)+"</b>";} h+="</span></div>";} h+="<h3>Rekap Absen</h3>"; for(let i=0;i<d.siswa.length;i++){let nama=namaDari(d.siswa[i]); let c={H:0,S:0,I:0,A:0}; let tanggal=Object.keys(d.absensi); for(let j=0;j<tanggal.length;j++){let st=d.absensi[tanggal[j]][nama]; if(c[st]!=null){c[st]++;}} h+="<div class='baris'><span>"+aman(nama)+"</span><span>H:"+c.H+" S:"+c.S+" I:"+c.I+" A:"+c.A+"</span></div>";} document.getElementById("absen").innerHTML=h;}
-function setAbsen(nama,st){let d=kd(); let tgl=hariIni(); if(!d.absensi[tgl]){d.absensi[tgl]={};} d.absensi[tgl][nama]=st; simpan();}
-muat();
+function setAbsen(nama,st){let d=kd(); let tgl=hariIni(); if(!d.absensi[tgl]){d.absensi[tgl]={};} d.absensi[tgl][nama]=st; simpan();} muat();
 </script>
 </body>
 </html>
-function hapusMateri(i){if(confirm("Hapus materi ini?")){kd().materi.splice(i,1); simpan();}}
+
+
+
