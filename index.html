@@ -3,32 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aplikasi Kelas 5 dan 6</title>
+<title>PJOK - ARDIYANSYAH, http://S.Pd</title>
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f1f5f9;color:#111}
 header{background:#15803d;color:#fff;padding:18px}
 main{padding:14px;max-width:720px;margin:auto}
 .card{background:#fff;padding:16px;border-radius:14px;margin-bottom:14px;box-shadow:0 1px 4px #0002}
-button{background:#15803d;color:#fff;border:0;padding:12px 16px;border-radius:9px;font-size:16px;width:100%;margin:6px 0}
-button[class~="abu"]{background:#e2e8f0;color:#111}
-button[class~="merah"]{background:#dc2626}
+button{background:#15803d;color:#fff;border:0;padding:12px 10px;border-radius:9px;font-size:16px;width:100%;margin:6px 0}
+http://button.abu{background:#e2e8f0;color:#111}
+http://button.merah{background:#dc2626}
+http://button.kecilBtn{width:auto;padding:7px 12px;font-size:14px;margin:2px}
 .row{display:flex;gap:8px}.row button{flex:1}
 .aktif{background:#14532d!important;color:#fff!important}
 input,textarea,select{width:100%;box-sizing:border-box;padding:11px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
-label[class~="pilihan"]{display:block;background:#f8fafc;padding:10px;border-radius:9px;margin:7px 0}
+http://label.pilihan{display:block;background:#f8fafc;padding:10px;border-radius:9px;margin:7px 0}
 .hidden{display:none}
 .kecil{color:#475569;font-size:14px}
-table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e2e8f0;padding:8px 4px;text-align:left}
 #status{font-size:13px;opacity:.9}
+.barisSiswa{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0}
+.absenBtn{flex:1;padding:9px 2px;font-size:14px;background:#e2e8f0;color:#111}
+.absenBtn.pilihH{background:#15803d;color:#fff}
+.absenBtn.pilihI{background:#2563eb;color:#fff}
+.absenBtn.pilihS{background:#d97706;color:#fff}
+.absenBtn.pilihA{background:#dc2626;color:#fff}
 </style>
 </head>
 <body>
 <header>
-<h2 style="margin:0">Aplikasi Kelas</h2>
+<h2 style="margin:0">PJOK</h2>
+<div>ARDIYANSYAH, http://S.Pd</div>
 <div id="infoAtas">Kelas 5A, 5B, 6A dan 6B</div>
 <div id="status">Menyambungkan ke internet...</div>
 </header>
-
 <main>
 <section id="halLogin">
 <div class="card">
@@ -60,7 +67,6 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;
 <p class="kecil">PIN guru awal: 1234</p>
 </div>
 </section>
-
 <section id="halApp" class="hidden">
 <div class="card">
 <b id="salam"></b>
@@ -68,47 +74,45 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;
 <button class="abu" onclick="bukaTab('materi')">Materi</button>
 <button class="abu" onclick="bukaTab('tugas')">Tugas</button>
 <button class="abu" onclick="bukaTab('nilai')">Nilai</button>
+<button class="abu" onclick="bukaTab('absen')">Absen</button>
 </div>
 <button class="merah" onclick="keluar()">Keluar</button>
 </div>
-
 <div id="tabMateri">
 <div class="card guruSaja">
-<h3>Tambah Materi</h3>
+<h3>Tambah Materi PJOK</h3>
 <input id="judulMateri" placeholder="Judul materi">
 <textarea id="isiMateri" rows="5" placeholder="Isi materi..."></textarea>
 <button onclick="tambahMateri()">Posting Materi</button>
 </div>
 <div id="daftarMateri"></div>
 </div>
-
 <div id="tabTugas" class="hidden">
 <div class="card guruSaja">
-<h3>Buat Tugas / Soal</h3>
-<input id="judulTugas" placeholder="Judul tugas">
+<h3>Tempel Banyak Soal Sekaligus</h3>
+<input id="judulTugas" placeholder="Judul tugas, contoh: Ulangan PJOK">
+<p class="kecil">Tempel soal sebanyak apa saja di kotak bawah ini. Contoh:<br>1. Pemanasan sebelum olahraga bertujuan untuk...<br>A. Membuat lelah<br>B. Mencegah cedera<br>C. Membuat ngantuk<br>D. Menambah lapar<br>Jawaban: B<br><br>Kalau soal isian, tulis soalnya lalu Jawaban: isi jawabannya</p>
+<textarea id="teksBanyak" rows="12" placeholder="Tempel semua soal di sini..."></textarea>
+<button onclick="tambahBanyakSoal()">Masukkan Semua Soal Ini</button>
+<hr>
+<h3>Atau Buat Satu Soal</h3>
 <select id="jenisSoal" onchange="gantiJenis()">
 <option value="pg">Pilihan Ganda</option>
 <option value="isian">Isian Singkat</option>
 </select>
 <textarea id="teksSoal" rows="3" placeholder="Tulis soal..."></textarea>
 <div id="bagianPG">
-<input id="pilA" placeholder="Pilihan A">
-<input id="pilB" placeholder="Pilihan B">
-<input id="pilC" placeholder="Pilihan C">
-<input id="pilD" placeholder="Pilihan D">
+<input id="pilA" placeholder="Pilihan A"><input id="pilB" placeholder="Pilihan B">
+<input id="pilC" placeholder="Pilihan C"><input id="pilD" placeholder="Pilihan D">
 <select id="kunciPG">
-<option value="A">Jawaban benar: A</option>
-<option value="B">Jawaban benar: B</option>
-<option value="C">Jawaban benar: C</option>
-<option value="D">Jawaban benar: D</option>
+<option value="A">Jawaban benar: A</option><option value="B">Jawaban benar: B</option>
+<option value="C">Jawaban benar: C</option><option value="D">Jawaban benar: D</option>
 </select>
 </div>
-<div id="bagianIsian" class="hidden">
-<input id="kunciIsian" placeholder="Jawaban benar">
-</div>
+<div id="bagianIsian" class="hidden"><input id="kunciIsian" placeholder="Jawaban benar"></div>
 <button onclick="tambahSoal()">Tambah Soal Ini</button>
+<button class="merah" onclick="hapusSemuaSoal()">Hapus Semua Soal di Kelas Ini</button>
 </div>
-
 <div class="card guruSaja">
 <h3>Daftar Nama Siswa</h3>
 <input id="namaBaru" placeholder="Nama panggilan siswa">
@@ -116,7 +120,6 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;
 <button onclick="tambahSiswa()">Tambah Siswa</button>
 <div id="daftarSiswa"></div>
 </div>
-
 <div class="card">
 <h3>Kerjakan Tugas</h3>
 <div id="daftarSoal"></div>
@@ -124,64 +127,79 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;
 <p id="hasil"></p>
 </div>
 </div>
-
 <div id="tabNilai" class="hidden">
+<div class="card guruSaja">
+<h3>Beri Nilai ke Siswa</h3>
+<label>Pilih Siswa</label>
+<select id="siswaNilai"></select>
+<label>Judul Penilaian</label>
+<input id="judulNilaiManual" placeholder="Contoh: Ulangan PJOK">
+<label>Nilai (0 sampai 100)</label>
+<input id="angkaNilai" type="number" min="0" max="100" placeholder="Contoh: 85">
+<label>Catatan untuk Siswa (boleh kosong)</label>
+<textarea id="catatanNilai" rows="2" placeholder="Contoh: Bagus, tingkatkan lagi"></textarea>
+<button onclick="beriNilai()">Simpan Nilai ke Siswa</button>
+</div>
 <div class="card">
 <h3 id="judulNilai">Daftar Nilai</h3>
 <div id="daftarNilai"></div>
 </div>
 </div>
+<div id="tabAbsen" class="hidden">
+<div class="card">
+<h3 id="judulAbsen">Absen</h3>
+<div class="guruSaja">
+<label>Tanggal</label>
+<input id="tanggalAbsen" type="date" onchange="tampil(true)">
+</div>
+<div id="daftarAbsen"></div>
+</div>
+<div class="card">
+<h3>Rekap Absen</h3>
+<div id="rekapAbsen"></div>
+</div>
+</div>
 </section>
 </main>
-
 <script>
-const FIREBASE_URL = "https://kelas56-default-rtdb.asia-southeast1.firebasedatabase.app";
-
+const FIREBASE_URL="https://kelas56-default-rtdb.asia-southeast1.firebasedatabase.app";
+const NAMA_GURU="ARDIYANSYAH, http://S.Pd";
+const MAPEL="PJOK";
 const $=id=>document.getElementById(id);
 const DAFTAR_KELAS=["5A","5B","6A","6B"];
-let peran="guru", kelasLogin="5A", kelasAktif="5A", namaAktif="", absenAktif="", tabAktif="materi";
-let data={"5A":{materi:[],soal:[],nilai:[],siswa:[]},"5B":{materi:[],soal:[],nilai:[],siswa:[]},"6A":{materi:[],soal:[],nilai:[],siswa:[]},"6B":{materi:[],soal:[],nilai:[],siswa:[]}};
-
+let peran="guru",kelasLogin="5A",kelasAktif="5A",namaAktif="",absenAktif="",tabAktif="materi";
+let data={};
+DAFTAR_KELAS.forEach(k=>data[k]={materi:[],soal:[],nilai:[],siswa:[],absensi:{}});
 function d(){return data[kelasAktif]}
-function bersih(t){return String(t||"").replace(/</g,"&lt;")}
+function bersih(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 function kosong(x){return !x||((!x.materi||!x.materi.length)&&(!x.soal||!x.soal.length)&&(!x.nilai||!x.nilai.length)&&(!x.siswa||!x.siswa.length))}
 function rapikan(){
  if(data["5"]&&kosong(data["5A"]))data["5A"]=data["5"];
  if(data["6"]&&kosong(data["6A"]))data["6A"]=data["6"];
  delete data["5"];delete data["6"];
  DAFTAR_KELAS.forEach(k=>{
-   if(!data[k])data[k]={materi:[],soal:[],nilai:[],siswa:[]};
-   ["materi","soal","nilai","siswa"].forEach(x=>{if(!Array.isArray(data[k][x]))data[k][x]=[]});
+  if(!data[k])data[k]={materi:[],soal:[],nilai:[],siswa:[],absensi:{}};
+  ["materi","soal","nilai","siswa"].forEach(x=>{if(!Array.isArray(data[k][x]))data[k][x]=[]});
+  if(!data[k].absensi||typeof data[k].absensi!="object")data[k].absensi={};
  });
 }
 async function muat(pertama){
  try{
-   let r=await fetch(FIREBASE_URL+"/aplikasiKelas.json");
-   let hasil=await r["json"]();
-   if(hasil){data=hasil;rapikan()}
-   else if(pertama){await simpan()}
-   $("status").textContent="Tersambung online";    isiPilihanNama();    if(!$("halApp").classList.contains("hidden")){
-     tampil(!(peran=="siswa"&&tabAktif=="tugas"));
-   }
- }catch(e){
-   $("status").textContent="Belum tersambung. Cek internet";
- }
+  let r=await fetch(FIREBASE_URL+"/aplikasiKelas.json");
+  let hasil=await http://r.json();
+  if(hasil){data=hasil;rapikan()}else if(pertama){await simpan()}
+  $("status").textContent="Tersambung online";   isiPilihanNama();   if(!$("halApp").classList.contains("hidden"))tampil(!(peran=="siswa"&&tabAktif=="tugas"));
+ }catch(e){$("status").textContent="Belum tersambung. Cek internet"}
 }
 async function simpan(){
  rapikan();
- let r=await fetch(FIREBASE_URL+"/aplikasiKelas.json",{
-   method:"PUT",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(data)
- });
- if(!r.ok)throw new Error("gagal simpan");
+ let r=await fetch(FIREBASE_URL+"/aplikasiKelas.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+ if(!r.ok)throw new Error("gagal");
  $("status").textContent="Tersambung online, data tersimpan";
 }
 async function simpanDanTampil(pesan){
- try{await simpan();tampil(true);if(pesan)alert(pesan)}
- catch(e){alert("Gagal menyimpan. Cek internet")}
+ try{await simpan();tampil(true);if(pesan)alert(pesan)}catch(e){alert("Gagal menyimpan. Cek internet")}
 }
-
 function pilihPeran(p){
  peran=p;
  $("btnGuru").classList.toggle("aktif",p=="guru");
@@ -193,27 +211,29 @@ function pilihPeran(p){
 function isiPilihanNama(){
  if(!data[kelasLogin])return;
  let s=data[kelasLogin].siswa||[];
- $("pilihNama").innerHTML=s.length?s.map(x=>`<option value="${bersih(x.nama)}">${bersih(x.nama)} (absen ${x.absen})</option>`).join(""):'<option value="">Belum ada nama, minta guru menambahkan</option>'; } async function masuk(){  await muat(false);  kelasAktif=kelasLogin;  if(peran=="guru"){    if($("pinGuru").value!="1234")return alert("PIN guru salah");
-   namaAktif="Guru";
+ $("pilihNama").innerHTML=s.length?s.map(x=>'<option value="'+bersih(x.nama)+'">'+bersih(x.nama)+' (absen '+x.absen+')</option>').join(""):'<option value="">Belum ada nama, minta guru menambahkan</option>'; } async function masuk(){  await muat(false);kelasAktif=kelasLogin;  if(peran=="guru"){   if($("pinGuru").value!="1234")return alert("PIN guru salah");
+  namaAktif=NAMA_GURU;
  }else{
-   namaAktif= $("pilihNama").value;    absenAktif=$("absenSiswa").value;
-   let cocok=d().siswa.find(x=>x.nama==namaAktif&&String(x.absen)==String(absenAktif));
-   if(!cocok)return alert("Nama atau nomor absen tidak cocok");
+  namaAktif= $("pilihNama").value;absenAktif=$("absenSiswa").value;
+  let cocok=d().siswa.find(x=>x.nama==namaAktif&&String(x.absen)==String(absenAktif));
+  if(!cocok)return alert("Nama atau nomor absen tidak cocok");
  }
  $("halLogin").classList.add("hidden");
  $("halApp").classList.remove("hidden");
- $("salam").textContent=(peran=="guru"?"Selamat datang, Pak Guru":"Halo, "+namaAktif)+" - Kelas "+kelasAktif;
- $("infoAtas").textContent="Sedang membuka Kelas "+kelasAktif;
- document["querySelectorAll"](".guruSaja").forEach(x=>x.classList.toggle("hidden",peran!="guru"));
+ $("salam").textContent=(peran=="guru"?"Selamat datang, "+NAMA_GURU+" - Guru "+MAPEL:"Halo, "+namaAktif)+" - Kelas "+kelasAktif;
+ $("infoAtas").textContent=MAPEL+" - Sedang membuka Kelas "+kelasAktif;
+ http://document.querySelectorAll(".guruSaja").forEach(x=>x.classList.toggle("hidden",peran!="guru"));
  $("btnKirim").classList.toggle("hidden",peran=="guru");
+ $("tanggalAbsen").value=new Date().toISOString().slice(0,10);
  bukaTab("materi");
 }
-function keluar(){location["reload"]()}
+function keluar(){location.reload()}
 function bukaTab(t){
  tabAktif=t;
  $("tabMateri").classList.toggle("hidden",t!="materi");
  $("tabTugas").classList.toggle("hidden",t!="tugas");
- $("tabNilai").classList.toggle("hidden",t!="nilai");  tampil(true); } async function tambahMateri(){  if(!$("judulMateri").value)return alert("Isi judul materi dulu");
+ $("tabNilai").classList.toggle("hidden",t!="nilai");
+ $("tabAbsen").classList.toggle("hidden",t!="absen");  tampil(true); } async function tambahMateri(){  if(!$("judulMateri").value)return alert("Isi judul materi dulu");
  await muat(false);
  d().materi.unshift({judul: $("judulMateri").value,isi:$("isiMateri").value});
  $("judulMateri").value="";$("isiMateri").value="";
@@ -224,58 +244,143 @@ function gantiJenis(){
  $("bagianPG").classList.toggle("hidden",!pg);
  $("bagianIsian").classList.toggle("hidden",pg); } async function tambahSoal(){  if(!$("teksSoal").value)return alert("Isi soal dulu");
  await muat(false);
- d().soal.push({
-  judul: $("judulTugas").value||"Tugas",   jenis:$("jenisSoal").value,
-  soal: $("teksSoal").value,   a:$("pilA").value,b: $("pilB").value,c:$("pilC").value,dd: $("pilD").value,   kunci:$("jenisSoal").value=="pg"? $("kunciPG").value:$("kunciIsian").value
- });
+ d().soal.push({judul: $("judulTugas").value||"Tugas "+MAPEL,jenis:$("jenisSoal").value,soal: $("teksSoal").value,a:$("pilA").value,b: $("pilB").value,c:$("pilC").value,dd: $("pilD").value,kunci:$("jenisSoal").value=="pg"? $("kunciPG").value:$("kunciIsian").value});
  $("teksSoal").value="";$("pilA").value=""; $("pilB").value="";$("pilC").value=""; $("pilD").value="";$("kunciIsian").value="";
  simpanDanTampil("Soal terkirim ke siswa Kelas "+kelasAktif);
 }
-async function tambahSiswa(){
- if(! $("namaBaru").value||!$("absenBaru").value)return alert("Isi nama dan absen dulu");
+function uraikanSoal(teks,judul){
+ let hasil=[],skrg=null,selesai=true;
+ function mulai(isi){skrg={judul:judul,jenis:"isian",soal:isi,a:"",b:"",c:"",dd:"",kunci:""};hasil.push(skrg);selesai=false}
+ http://teks.split("\n").forEach(barisAsli=>{
+  let baris=barisAsli.trim();
+  if(!baris)return;
+  let mJawab=baris.match(/^(jawaban|kunci)(\s_benar)?\s_[:\-]\s_(.+) $/i);   let mNomor=baris.match(/^\d+\s_[.)]\s_(.+)$/);
+  let mPilih=baris.match(/^([A-Da-d])\s_[.)]\s_(.+)$/);
+  if(mJawab&&skrg){
+   let j=mJawab[3].trim();
+   if(skrg.a||skrg.b){skrg.jenis="pg";skrg.kunci=j.charAt(0).toUpperCase()}
+   else{skrg.jenis="isian";skrg.kunci=j}
+   selesai=true;return;
+  }
+  if(mNomor){mulai(mNomor[1]);return}
+  if(mPilih&&skrg&&!selesai){
+   let h=mPilih[1].toUpperCase();
+   if(h=="A")skrg.a=mPilih[2];if(h=="B")skrg.b=mPilih[2];
+   if(h=="C")skrg.c=mPilih[2];if(h=="D")skrg.dd=mPilih[2];
+   http://skrg.jenis="pg";return;
+  }
+  if(!skrg||selesai)mulai(baris);
+  else if(skrg.dd)skrg.dd+=" "+baris;
+  else if(skrg.c)skrg.c+=" "+baris;
+  else if(skrg.b)skrg.b+=" "+baris;
+  else if(skrg.a)skrg.a+=" "+baris;
+  else http://skrg.soal+=" "+baris;
+ });
+ return http://hasil.filter(x=>x.soal);
+}
+async function tambahBanyakSoal(){
+ let teks=$("teksBanyak").value.trim();
+ if(!teks)return alert("Tempel soalnya dulu di kotak besar");
+ let daftar=uraikanSoal(teks,$("judulTugas").value||"Tugas "+MAPEL);
+ if(!daftar.length)return alert("Soalnya belum terbaca. Cek contoh formatnya");
+ let tanpaKunci=daftar.filter(x=>!x.kunci).length;
+ if(tanpaKunci&&!confirm("Ada "+tanpaKunci+" soal tanpa Jawaban. Tetap masukkan semua "+daftar.length+" soal?"))return;
  await muat(false);
- d().siswa.push({nama: $("namaBaru").value,absen:$("absenBaru").value});
+ http://daftar.forEach(x=>d().soal.push(x));
+ $("teksBanyak").value="";  simpanDanTampil(daftar.length+" soal berhasil dimasukkan ke Kelas "+kelasAktif); } async function hapusSemuaSoal(){  if(!confirm("Hapus semua soal di Kelas "+kelasAktif+"?"))return;  await muat(false);d().soal=[];simpanDanTampil("Semua soal sudah dihapus"); } async function hapusSoal(i){  if(!confirm("Hapus soal nomor "+(i+1)+"?"))return;  await muat(false);d().soal.splice(i,1);simpanDanTampil("Soal dihapus"); } async function tambahSiswa(){  if(!$("namaBaru").value||! $("absenBaru").value)return alert("Isi nama dan absen dulu");  await muat(false);  d().siswa.push({nama:$("namaBaru").value.trim(),absen:$("absenBaru").value});
  d().siswa.sort((a,b)=>a.absen-b.absen);
  $("namaBaru").value="";$("absenBaru").value="";
  simpanDanTampil("Siswa ditambahkan ke Kelas "+kelasAktif);
+}
+async function hapusSiswa(i){
+ let s=d().siswa[i];if(!s)return;
+ if(!confirm("Hapus nama "+s.nama+" (absen "+s.absen+") dari Kelas "+kelasAktif+"?"))return;
+ await muat(false);
+ let j=d().siswa.findIndex(x=>x.nama==s.nama&&String(x.absen)==String(s.absen));
+ if(j>=0)d().siswa.splice(j,1);
+ simpanDanTampil("Nama "+s.nama+" sudah dihapus");
+}
+async function beriNilai(){
+ let pilihan= $("siswaNilai").value;  if(!pilihan)return alert("Pilih siswa dulu. Kalau belum ada nama, tambahkan dulu di Tugas");  if($("angkaNilai").value==="")return alert("Isi nilainya dulu, contoh 85");
+ let nilai=Number($("angkaNilai").value);
+ if(isNaN(nilai)||nilai<0||nilai>100)return alert("Nilai harus dari 0 sampai 100");
+ let bagian=pilihan.split("|");
+ let absen=bagian[0],nama=bagian.slice(1).join("|");
+ await muat(false);
+ d().nilai.unshift({nama:nama,absen:absen,skor:nilai,benar:0,total:0,manual:true,judul:$("judulNilaiManual").value.trim()||"Nilai "+MAPEL+" dari "+NAMA_GURU,catatan:$("catatanNilai").value.trim(),waktu:new Date().toLocaleString("id-ID")});
+ $("angkaNilai").value="";$("catatanNilai").value="";
+ simpanDanTampil("Nilai "+nilai+" sudah masuk ke akun "+nama);
+}
+async function hapusNilai(i){
+ if(!confirm("Hapus nilai ini?"))return;
+ await muat(false);d().nilai.splice(i,1);simpanDanTampil("Nilai dihapus");
 }
 async function kirimJawaban(){
  if(!d().soal.length)return alert("Belum ada soal");
  let benar=0;
  d().soal.forEach((x,i)=>{
-   if(x.jenis=="pg"){
-     let j=document["querySelector"]('input[name="s'+i+'"]:checked');
-     if(j&&j.value==x.kunci)benar++;
-   }else{
-     let j=$("isian"+i).value.trim().toLowerCase();
-     if(j==String(x.kunci).trim().toLowerCase())benar++;
-   }
+  if(x.jenis=="pg"){
+   let j=document.querySelector('input[name="s'+i+'"]:checked');
+   if(j&&j.value==x.kunci)benar++;
+  }else{
+   let j=$("isian"+i).value.trim().toLowerCase();
+   if(j&&j==String(x.kunci).trim().toLowerCase())benar++;
+  }
  });
- let skor=Math.round(benar/d().soal.length*100);
+ let skor=Math.round(benar/d().soal.length_100);
  await muat(false);
- d().nilai.unshift({nama:namaAktif,absen:absenAktif,skor:skor,benar:benar,total:d().soal.length,waktu:new Date().toLocaleString("id-ID")});
- $("hasil").innerHTML="<b>Nilai kamu: "+skor+"</b> ("+benar+" benar dari "+d().soal.length+" soal). Sudah terkirim ke guru.";
- simpanDanTampil("");
+ d().nilai.unshift({nama:namaAktif,absen:absenAktif,skor:skor,benar:benar,total:d().soal.length,judul:"Hasil Mengerjakan Soal "+MAPEL,catatan:"",waktu:new Date().toLocaleString("id-ID")});
+ $("hasil").innerHTML="<b>Nilai kamu: "+skor+"</b> ("+benar+" benar dari "+d().soal.length+" soal). Sudah terkirim ke guru.";  simpanDanTampil(""); } async function setAbsen(i,status){  let s=d().siswa[i];let tgl=$("tanggalAbsen").value;
+ if(!tgl)return alert("Pilih tanggal dulu");
+ await muat(false);
+ if(!d().absensi[tgl])d().absensi[tgl]={};
+ d().absensi[tgl][s.absen+"_"+s.nama]=status;
+ try{await simpan();tampil(true)}catch(e){alert("Gagal menyimpan. Cek internet")}
 }
 function tampil(gambarSoal){
- $("daftarMateri").innerHTML=d().materi.length?d().materi.map(x=>`<div class="card"><h3>${bersih(x.judul)}</h3><p>${bersih(x.isi).replace(/\n/g,"<br>")}</p></div>`).join(""):`<div class="card">Belum ada materi di Kelas ${kelasAktif}</div>`;
- $("daftarSiswa").innerHTML=d().siswa.length?d().siswa.map(x=>`<p>${x.absen}. ${bersih(x.nama)}</p>`).join(""):"<p>Belum ada siswa</p>";
+ $("daftarMateri").innerHTML=d().materi.length?d().materi.map(x=>'<div class="card"><h3>'+bersih(x.judul)+'</h3><p>'+bersih(x.isi).replace(/\n/g,"<br>")+'</p></div>').join(""):'<div class="card">Belum ada materi di Kelas '+kelasAktif+'</div>';
+ $("daftarSiswa").innerHTML=d().siswa.length?d().siswa.map((x,i)=>'<div class="barisSiswa"><span>'+x.absen+'. '+bersih(x.nama)+'</span><button class="merah kecilBtn" onclick="hapusSiswa('+i+')">Hapus</button></div>').join(""):"<p>Belum ada siswa</p>";  let nilaiTerpilih=$("siswaNilai").value;
+ $("siswaNilai").innerHTML=d().siswa.length?d().siswa.map(x=>'<option value="'+bersih(x.absen+"|"+x.nama)+'">'+x.absen+'. '+bersih(x.nama)+'</option>').join(""):'<option value="">Belum ada siswa</option>';  if(nilaiTerpilih)$("siswaNilai").value=nilaiTerpilih;
  if(gambarSoal){
-   $("daftarSoal").innerHTML=d().soal.length?d().soal.map((x,i)=>{
-     if(x.jenis=="pg"){
-       return `<div class="card"><div class="kecil">${bersih(x.judul)}</div><b>${i+1}. ${bersih(x.soal)}</b>
-       <label class="pilihan"><input type="radio" name="s${i}" value="A"> A. ${bersih(x.a)}</label>
-       <label class="pilihan"><input type="radio" name="s${i}" value="B"> B. ${bersih(x.b)}</label>
-       <label class="pilihan"><input type="radio" name="s${i}" value="C"> C. ${bersih(x.c)}</label>
-       <label class="pilihan"><input type="radio" name="s${i}" value="D"> D. ${bersih(x.dd)}</label></div>`;
-     }
-     return `<div class="card"><div class="kecil">${bersih(x.judul)}</div><b>${i+1}. ${bersih(x.soal)}</b>
-     <input id="isian${i}" placeholder="Tulis jawabanmu"></div>`;
-   }).join(""):`<p>Belum ada soal di Kelas ${kelasAktif}</p>`;
+  $("daftarSoal").innerHTML=d().soal.length?d().soal.map((x,i)=>{
+   let hapus=peran=="guru"?'<button class="merah kecilBtn" onclick="hapusSoal('+i+')">Hapus Soal Ini</button>':"";
+   if(x.jenis=="pg"){
+    return '<div class="card"><div class="kecil">'+bersih(x.judul)+'</div><b>'+(i+1)+'. '+bersih(x.soal)+'</b>'+
+    '<label class="pilihan"><input type="radio" name="s'+i+'" value="A"> A. '+bersih(x.a)+'</label>'+
+    '<label class="pilihan"><input type="radio" name="s'+i+'" value="B"> B. '+bersih(x.b)+'</label>'+
+    '<label class="pilihan"><input type="radio" name="s'+i+'" value="C"> C. '+bersih(x.c)+'</label>'+
+    '<label class="pilihan"><input type="radio" name="s'+i+'" value="D"> D. '+bersih(x.dd)+'</label>'+hapus+'</div>';
+   }
+   return '<div class="card"><div class="kecil">'+bersih(x.judul)+'</div><b>'+(i+1)+'. '+bersih(x.soal)+'</b><input id="isian'+i+'" placeholder="Tulis jawabanmu">'+hapus+'</div>';
+  }).join(""):"<p>Belum ada soal di Kelas "+kelasAktif+"</p>";
  }
- $("judulNilai").textContent="Daftar Nilai Kelas "+kelasAktif;
- let daftar=peran=="guru"?d().nilai:d().nilai.filter(x=>x.nama==namaAktif);
- $("daftarNilai").innerHTML=daftar.length?`<table><tr><th>Nama</th><th>Nilai</th><th>Benar</th></tr>${daftar.map(x=>`<tr><td>${bersih(x.nama)}<br><span class="kecil"> ${bersih(x.waktu)}</span></td><td><b>${x.skor}</b></td><td> ${x.benar}/${x.total}</td></tr>`).join("")}</table>`:"Belum ada nilai";
+ $("judulNilai").textContent="Daftar Nilai "+MAPEL+" Kelas "+kelasAktif;
+ let daftar=d().nilai.map((x,i)=>({x:x,i:i})).filter(o=>peran=="guru"||o.x.nama==namaAktif);
+ $("daftarNilai").innerHTML=daftar.length?'<table><tr><th>Absen</th><th>Nama</th><th>Nilai</th><th>Keterangan</th><th></th></tr>'+
+  http://daftar.map(o=>'<tr><td>'+bersih(o.x.absen)+'</td><td>'+bersih(o.x.nama)+'<br><span class="kecil">'+bersih(o.x.judul||"")+'<br>'+bersih(o.x.waktu)+'</span>'+(o.x.catatan?'<br><span class="kecil">Catatan: '+bersih(o.x.catatan)+'</span>':"")+'</td><td><b>'+o.x.skor+'</b></td><td>'+(o.x.manual?"Dari guru":o.x.benar+"/"+o.x.total+" benar")+'</td><td>'+(peran=="guru"?'<button class="merah kecilBtn" onclick="hapusNilai('+o.i+')">Hapus</button>':"")+'</td></tr>').join("")+"</table>":"Belum ada nilai";
+ tampilAbsen();
+}
+function tampilAbsen(){
+ $("judulAbsen").textContent="Absen "+MAPEL+" Kelas "+kelasAktif;  let tgl=$("tanggalAbsen").value||new Date().toISOString().slice(0,10);
+ let hariIni=d().absensi[tgl]||{};
+ if(peran=="guru"){
+  $("daftarAbsen").innerHTML=d().siswa.length?d().siswa.map((s,i)=>{
+   let st=hariIni[s.absen+"_"+s.nama]||"";
+   function btn(kode,label){return '<button class="absenBtn'+(st==kode?" pilih"+kode:"")+'" onclick="setAbsen('+i+',\''+kode+'\')">'+label+'</button>'}
+   return '<div style="border-bottom:1px solid #e2e8f0;padding:8px 0"><b>'+s.absen+'. '+bersih(s.nama)+'</b><div class="row">'+btn("H","Hadir")+btn("I","Izin")+btn("S","Sakit")+btn("A","Alpa")+'</div></div>';
+  }).join(""):"<p>Belum ada siswa. Tambahkan dulu di Tugas, Daftar Nama Siswa</p>";
+ }else{
+  let st=hariIni[absenAktif+"_"+namaAktif];
+  let teks={H:"Hadir",I:"Izin",S:"Sakit",A:"Alpa"}[st]||"Belum diabsen guru";
+  $("daftarAbsen").innerHTML="<p>Absen kamu hari ini: <b>"+teks+"</b></p>";
+ }
+ let siswaTampil=peran=="guru"?d().siswa:d().siswa.filter(s=>s.nama==namaAktif);
+ $("rekapAbsen").innerHTML=siswaTampil.length?'<table><tr><th>Absen</th><th>Nama</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th></tr>'+
+  http://siswaTampil.map(s=>{
+   let c={H:0,I:0,S:0,A:0};
+   http://Object.values(d().absensi).forEach(hari=>{let st=hari[s.absen+"_"+s.nama];if(c[st]!=null)c[st]++});
+   return '<tr><td>'+s.absen+'</td><td>'+bersih(s.nama)+'</td><td>'+c.H+'</td><td>'+c.I+'</td><td>'+c.S+'</td><td>'+c.A+'</td></tr>';
+  }).join("")+"</table>":"Belum ada data absen";
 }
 muat(true);
 setInterval(()=>muat(false),5000);
