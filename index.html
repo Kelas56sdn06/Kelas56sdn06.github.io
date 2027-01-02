@@ -54,6 +54,7 @@
   .box-info { background: #f3f7ff; border-left: 4px solid var(--primary); padding: 10px 12px; border-radius: 6px; margin: 8px 0; font-size: 13.5px; }
   .box-warn { background: #fff8e1; border-left: 4px solid #f9a825; padding: 10px 12px; border-radius: 6px; margin: 8px 0; font-size: 13.5px; }
   .box-ok { background: #e8f5e9; border-left: 4px solid var(--hijau); padding: 10px 12px; border-radius: 6px; margin: 8px 0; font-size: 13.5px; }
+  .box-err { background: #ffebee; border-left: 4px solid var(--merah); padding: 10px 12px; border-radius: 6px; margin: 8px 0; font-size: 13.5px; }
   .timer-box { position: sticky; top: 8px; z-index: 20; background: #0d47a1; color: #fff; padding: 10px 14px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; box-shadow: 0 3px 10px #0004; margin-bottom: 12px; }
   .timer-box.urgent { background: #c62828; }
   .table-wrap { overflow-x: auto; }
@@ -62,6 +63,13 @@
   th { background: #1565c0; color: #fff; }
   tr:nth-child(even) td { background: #f8faff; }
   .loading-text { color: var(--oranye); font-weight: 600; font-size: 13px; }
+  .import-panel { background: #f8fbff; border: 1.5px solid #90caf9; border-radius: 10px; padding: 12px; margin: 10px 0; }
+  .import-textarea { min-height: 240px; font-size: 13.5px; line-height: 1.5; }
+  .import-example { background: #fff; border: 1px dashed #90a4ae; border-radius: 8px; padding: 10px; font-family: Consolas, 'Courier New', monospace; font-size: 12.5px; white-space: pre-wrap; margin: 6px 0 10px; color: #263238; }
+  .import-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .import-actions button { padding: 11px 16px; font-size: 14.5px; }
+  .preview-item { border-bottom: 1px solid #e0e6ed; padding: 8px 0; font-size: 13px; }
+  .preview-item:last-child { border-bottom: none; }
 </style>
 </head>
 <body>
@@ -131,6 +139,10 @@ let sisaDetik = 0;
 let pesertaUjianNama = "";
 let pesertaUjianKelas = "";
 let ujianLihatId = null; // untuk guru melihat jawaban & menilai uraian
+
+// State Impor Soal Sekaligus (per ID ujian)
+let importUjianId = null;
+let importState = {};
 
 // Helper struktur data (tidak mengubah struktur lama & data siswa yang sudah ada)
 function kosong() {
@@ -304,7 +316,6 @@ function kompresGambar(file, maxWidth = 1280, quality = 0.72) {
         let ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, w, h);
         let dataUrl = canvas.toDataURL("image/jpeg", quality);
-        // Jika masih terlalu besar, kompres lagi
         if (dataUrl.length > 1800000) {
           dataUrl = canvas.toDataURL("image/jpeg", 0.5);
         }
@@ -506,7 +517,6 @@ async function hapusMateri(i) {
 
 /* =========================
    2. MENU TUGAS
-   (Pertahankan daftar siswa & soal lama + tambah upload file tugas siswa lewat Firebase)
 ========================= */
 function soalTanya(q) { return q.tanya || q.pertanyaan || q.soal || ""; }
 function soalPilihan(q) { return [q.a || q.pilihanA || "", q.b || q.pilihanB || "", q.c || q.pilihanC || "", q.d || q.pilihanD || ""]; }
@@ -516,7 +526,6 @@ function renderTugas() {
   let d = kd();
   let h = "<h2>Tugas Kelas " + aman(kelasAktif) + "</h2>";
 
-  // Bagian Upload Tugas File oleh Siswa
   h += "<div class='box-info'><b>Kirim File Tugas (Foto / PDF / Word / Excel &mdash; maks. 3 MB)</b></div>";
   if (!guru) {
     let opsiSiswa = "<option value=''>-- Pilih Nama Siswa --</option>";
@@ -536,7 +545,6 @@ function renderTugas() {
     h += "<hr style='border:0;border-top:1px solid #ddd;margin:16px 0;'>";
   }
 
-  // Daftar Tugas Masuk (Guru bisa melihat, download, hapus)
   if (guru) {
     let masuk = Array.isArray(d.tugasMasuk) ? d.tugasMasuk : [];
     h += "<h3>Daftar Tugas Masuk Kelas " + aman(kelasAktif) + " (" + masuk.length + ")</h3>";
@@ -558,7 +566,6 @@ function renderTugas() {
     h += "<hr style='border:0;border-top:1px solid #ddd;margin:16px 0;'>";
   }
 
-  // Daftar Nama Siswa (fitur lama tetap dipertahankan utuh)
   h += "<h3>Daftar Nama Siswa</h3>";
   if (d.siswa.length === 0) { h += "<p class='kecil'>Belum ada siswa.</p>"; }
   for (let i = 0; i < d.siswa.length; i++) {
@@ -571,12 +578,10 @@ function renderTugas() {
     h += "<textarea id='namaBanyak' placeholder='Tempel banyak nama, satu nama satu baris'></textarea><button class='hijau' onclick='tambahBanyak()'>Tambah Semua Nama</button>";
   }
 
-  // Tempel Soal Sekaligus (fitur lama)
   if (guru) {
     h += "<h3>Tempel Soal Sekaligus</h3><textarea id='soalBanyak' placeholder='Tempel semua soal di sini, lengkap dengan Kunci: B'></textarea><button class='hijau' onclick='tempelSoal()'>Tambah Semua Soal</button>";
   }
 
-  // Daftar Soal Latihan (fitur lama tetap dipertahankan utuh)
   h += "<h3>Soal</h3>";
   if (d.soal.length === 0) { h += "<p class='kecil'>Belum ada soal.</p>"; }
   let huruf = ["A", "B", "C", "D"];
@@ -639,7 +644,6 @@ async function kirimTugasFile() {
     };
     let d = pastikanKelas(kls);
     d.tugasMasuk.push(record);
-    // Kirim langsung array tugasMasuk kelas tersebut ke Firebase
     let ok = await simpanPath("data/" + kls + "/tugasMasuk", d.tugasMasuk);
     if (ok) {
       alert("Tugas berhasil dikirim ke Firebase! Guru bisa melihat dan mengunduh file kamu.");
@@ -726,7 +730,6 @@ function renderNilai() {
   let d = kd();
   let h = "<h2>Nilai Kelas " + aman(kelasAktif) + "</h2>";
 
-  // Tombol Download Excel Nilai Seluruh Siswa
   h += "<div class='box-info'>";
   h += "<b>Download Nilai Seluruh Siswa (Excel .xlsx)</b><br>";
   h += "<div class='grid-2' style='margin-top:6px;'>";
@@ -734,7 +737,6 @@ function renderNilai() {
   h += "<button class='hijau' onclick='downloadExcelNilai()'>Download Nilai Seluruh Siswa</button>";
   h += "</div></div>";
 
-  // Tabel Rekap Nilai (Praktik, Pengetahuan, Sikap, Akhir, Ujian Online)
   if (d.siswa.length > 0) {
     h += "<h3>Rekap Nilai Siswa Kelas " + aman(kelasAktif) + "</h3>";
     h += "<div class='table-wrap'><table><thead><tr><th>No</th><th>Nama Siswa</th><th>Praktik</th><th>Pengetahuan</th><th>Sikap</th><th>Nilai Akhir</th><th>Ujian Online</th></tr></thead><tbody>";
@@ -759,7 +761,6 @@ function renderNilai() {
     h += "</tbody></table></div>";
   }
 
-  // Daftar Nilai Lama (tetap dipertahankan utuh)
   h += "<h3>Riwayat Nilai Latihan Soal</h3>";
   if (d.nilai.length === 0) { h += "<p class='kecil'>Belum ada nilai latihan soal.</p>"; }
   for (let i = 0; i < d.nilai.length; i++) {
@@ -841,7 +842,6 @@ function renderAbsen() {
   let h = "<h2>Absen Kelas " + aman(kelasAktif) + "</h2>";
   h += "<p><b>" + aman(tglTampil) + "</b></p>";
 
-  // Tombol Download Rekap Absen Excel
   h += "<div class='box-info'>";
   h += "<b>Download Rekap Absen (Excel .xlsx)</b>";
   h += "<div class='grid-2' style='margin-top:6px;'>";
@@ -1037,7 +1037,6 @@ function mulaiUjianSiswa() {
     return;
   }
 
-  // Cek apakah sudah pernah mengumpulkan & tidak diizinkan mengulang
   let sudah = getHasilUjianList().find(x => x.ujianId === uId && x.kelas === kls && x.namaSiswa === nm);
   if (sudah && !sudah.izinUlang) {
     alert("Kamu sudah mengumpulkan ujian ini sebelumnya. Hubungi guru jika perlu mengulang.");
@@ -1080,7 +1079,6 @@ function renderUjianKerjakanSiswa() {
   if (!u) { ujianModeSiswa = false; renderUjian(); return; }
   let soal = Array.isArray(u.soal) ? u.soal : [];
   let h = "<div id='timerBox' class='timer-box'><span>" + aman(u.judul) + " &bull; " + aman(pesertaUjianNama) + "</span><span id='timerUjian'>--:--</span></div>";
-  let huruf = ["A", "B", "C", "D"];
 
   for (let i = 0; i < soal.length; i++) {
     let q = soal[i];
@@ -1088,9 +1086,17 @@ function renderUjianKerjakanSiswa() {
     if (q.tipe === "uraian") {
       h += "<textarea id='jUjian_" + i + "' rows='3' placeholder='Tulis jawaban uraian di sini...'></textarea>";
     } else {
-      let p = [q.a || "", q.b || "", q.c || "", q.d || ""];
-      for (let j = 0; j < 4; j++) {
-        h += "<label class='opt'><input type='radio' name='jUjian_" + i + "' value='" + huruf[j] + "' style='width:auto'> " + huruf[j] + ". " + aman(p[j]) + "</label>";
+      let opsi = [
+        { k: "A", v: q.a || "" },
+        { k: "B", v: q.b || "" },
+        { k: "C", v: q.c || "" },
+        { k: "D", v: q.d || "" }
+      ];
+      if (q.e != null && String(q.e).trim() !== "") {
+        opsi.push({ k: "E", v: q.e });
+      }
+      for (let j = 0; j < opsi.length; j++) {
+        h += "<label class='opt'><input type='radio' name='jUjian_" + i + "' value='" + opsi[j].k + "' style='width:auto'> " + opsi[j].k + ". " + aman(opsi[j].v) + "</label>";
       }
     }
     h += "</div>";
@@ -1126,7 +1132,7 @@ async function kumpulkanUjianSiswa(otomatis) {
   }
 
   let nilaiPG = jmlPG > 0 ? Math.round((benarPG / jmlPG) * 100) : 0;
-  let nilaiAkhir = jmlUraian === 0 ? nilaiPG : nilaiPG; // Nilai uraian nanti diperbarui guru
+  let nilaiAkhir = jmlUraian === 0 ? nilaiPG : nilaiPG;
 
   let hasilList = getHasilUjianList();
   let idxLama = hasilList.findIndex(x => x.ujianId === u.id && x.kelas === pesertaUjianKelas && x.namaSiswa === pesertaUjianNama);
@@ -1152,7 +1158,6 @@ async function kumpulkanUjianSiswa(otomatis) {
     hasilList.push(record);
   }
 
-  // Sambungkan otomatis ke menu Nilai siswa tersebut
   let dKls = pastikanKelas(pesertaUjianKelas);
   dKls.nilai.push({
     nama: pesertaUjianNama,
@@ -1174,7 +1179,6 @@ function renderUjianGuru(el) {
   let list = getUjianList();
   let h = "<h2>Panel Guru &mdash; Ujian Online PJOK</h2>";
 
-  // Form Buat Ujian Baru
   h += "<div class='box-info'><b>Buat Ujian Baru</b>";
   h += "<div class='grid-2'>";
   h += "<div><label>Judul Ujian</label><input id='newUJudul' placeholder='Contoh: PTS PJOK Semester Genap'></div>";
@@ -1185,7 +1189,6 @@ function renderUjianGuru(el) {
   h += "<div><label>Password Ujian (untuk siswa)</label><input id='newUPass' placeholder='Contoh: pjok5a'></div>";
   h += "</div><button class='hijau' onclick='buatUjianBaru()'>Buat Ujian</button></div>";
 
-  // Daftar Ujian
   h += "<h3>Daftar Ujian (" + list.length + ")</h3>";
   if (list.length === 0) h += "<p class='kecil'>Belum ada ujian dibuat.</p>";
   for (let i = 0; i < list.length; i++) {
@@ -1198,6 +1201,7 @@ function renderUjianGuru(el) {
     h += "<span class='kecil'>Tanggal: " + aman(u.tanggal) + " &bull; Password: <b>" + aman(u.password) + "</b> &bull; Soal: " + jmlSoal + "</span>";
     h += "</div><div>";
     h += "<button onclick=\"toggleKelolaUjian('" + amanAttr(u.id) + "')\">" + (aktifLihat ? "Tutup" : "Kelola Soal & Nilai") + "</button>";
+    h += "<button class='ungu' onclick=\"bukaImporSoal('" + amanAttr(u.id) + "')\">Impor Soal Sekaligus</button>";
     h += "<button class='merah' onclick=\"hapusUjian('" + amanAttr(u.id) + "')\">Hapus</button>";
     h += "</div></div>";
 
@@ -1210,12 +1214,336 @@ function renderUjianGuru(el) {
   el.innerHTML = h;
 }
 
+function getImportState(ujianId) {
+  if (!importState[ujianId]) {
+    importState[ujianId] = {
+      rawText: "",
+      preview: null,
+      statusMsg: "",
+      statusType: "",
+      saving: false
+    };
+  }
+  return importState[ujianId];
+}
+
+function bukaImporSoal(ujianId) {
+  ujianLihatId = ujianId;
+  importUjianId = ujianId;
+  renderUjian();
+  setTimeout(() => {
+    let ta = document.getElementById("importText_" + ujianId);
+    if (ta) ta.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 50);
+}
+
+function toggleImporSoal(ujianId) {
+  importUjianId = (importUjianId === ujianId) ? null : ujianId;
+  renderUjian();
+}
+
+function syncImportText(ujianId, val) {
+  let st = getImportState(ujianId);
+  st.rawText = val;
+}
+
+const CONTOH_FORMAT_IMPOR = `1. Pertanyaan pertama?
+A. Pilihan pertama
+B. Pilihan kedua
+C. Pilihan ketiga
+D. Pilihan keempat
+Kunci: B
+
+2. Pertanyaan kedua?
+A. Pilihan pertama
+B. Pilihan kedua
+C. Pilihan ketiga
+D. Pilihan keempat
+Kunci: C`;
+
+function renderPanelImporSoal(u) {
+  let st = getImportState(u.id);
+  let h = "<div id='importPanel_" + u.id + "' class='import-panel'>";
+  h += "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;'>";
+  h += "<h4 style='margin:0;'>Impor Soal Sekaligus &mdash; " + aman(u.judul) + "</h4>";
+  h += "<button class='abu' style='padding:5px 10px;font-size:12px;' onclick=\"toggleImporSoal('" + amanAttr(u.id) + "')\">Tutup Impor</button>";
+  h += "</div>";
+
+  h += "<div class='box-info' style='margin-top:8px;'>";
+  h += "<b>Petunjuk Format:</b> Tempel banyak soal sekaligus. Nomor soal (<code>1.</code> atau <code>1)</code>) boleh ada/tidak, pilihan <code>A.</code>/<code>A)</code> (4 pilihan A&ndash;D, atau 5 pilihan A&ndash;E), baris kunci boleh <code>Kunci:</code>, <code>Jawaban:</code>, atau <code>Kunci Jawaban:</code> (huruf besar/kecil), baris kosong antar soal boleh 1 atau lebih, dan teks pertanyaan/pilihan boleh lebih dari 1 baris.";
+  h += "</div>";
+
+  h += "<label for='importText_" + u.id + "'>Tempel Daftar Soal</label>";
+  h += "<textarea id='importText_" + u.id + "' class='import-textarea' placeholder='Tempel soal di sini...' oninput=\"syncImportText('" + amanAttr(u.id) + "', this.value)\">" + aman(st.rawText) + "</textarea>";
+
+  h += "<div class='kecil'><b>Contoh Format:</b></div>";
+  h += "<div class='import-example'>" + aman(CONTOH_FORMAT_IMPOR) + "</div>";
+
+  h += "<div class='import-actions'>";
+  h += "<button class='primary' onclick=\"periksaSoalImpor('" + amanAttr(u.id) + "')\" " + (st.saving ? "disabled" : "") + ">Periksa Soal</button>";
+  if (st.preview && st.preview.valid.length > 0) {
+    h += "<button class='hijau' id='btnSimpanImpor_" + u.id + "' onclick=\"simpanSemuaSoalImpor('" + amanAttr(u.id) + "')\" " + (st.saving ? "disabled" : "") + ">" + (st.saving ? "Menyimpan..." : "Simpan Semua Soal (" + st.preview.valid.length + ")") + "</button>";
+  } else if (st.saving) {
+    h += "<button class='hijau' id='btnSimpanImpor_" + u.id + "' disabled>Menyimpan...</button>";
+  }
+  h += "</div>";
+
+  if (st.statusMsg) {
+    let cls = st.statusType === "ok" ? "box-ok" : (st.statusType === "err" ? "box-err" : "box-warn");
+    h += "<div class='" + cls + "'>" + aman(st.statusMsg) + "</div>";
+  }
+
+  if (st.preview) {
+    let pv = st.preview;
+    h += "<div class='card' style='margin-top:10px;border:1px solid #cfd8dc;'>";
+    h += "<b>Pratinjau Hasil Pemeriksaan</b><br>";
+    h += "<span class='kecil'>Total blok terbaca: <b>" + pv.totalBlocks + "</b> &bull; Valid siap simpan: <b style='color:var(--hijau);'>" + pv.valid.length + "</b> &bull; Bermasalah: <b style='color:var(--merah);'>" + pv.invalid.length + "</b></span>";
+
+    if (pv.invalid.length > 0) {
+      h += "<div class='box-warn' style='margin-top:8px;'>";
+      h += "<b>Peringatan Soal Bermasalah (tidak akan ikut disimpan):</b><ul style='margin:6px 0 0 18px;padding:0;'>";
+      for (let i = 0; i < pv.invalid.length; i++) {
+        let err = pv.invalid[i];
+        h += "<li><b>Soal #" + err.nomor + ":</b> " + aman(err.alasan) + "</li>";
+      }
+      h += "</ul></div>";
+    }
+
+    if (pv.valid.length > 0) {
+      h += "<div style='margin-top:8px;'>";
+      for (let i = 0; i < pv.valid.length; i++) {
+        let item = pv.valid[i];
+        let q = item.soal;
+        let opsiRingkas = ["A", "B", "C", "D"].map(k => k + ": " + (q[k.toLowerCase()] || "")).join(" | ");
+        if (q.e) opsiRingkas += " | E: " + q.e;
+        h += "<div class='preview-item'>";
+        h += "<b>" + (i + 1) + ".</b> " + aman(q.tanya) + " <span class='badge hijau'>Kunci: " + aman(q.kunci) + "</span>";
+        if (item.nomorAsli !== (i + 1)) {
+          h += " <span class='kecil'>(no. teks: " + aman(item.nomorAsli) + ")</span>";
+        }
+        h += "<br><span class='kecil'>" + aman(opsiRingkas) + "</span>";
+        h += "</div>";
+      }
+      h += "</div>";
+    }
+    h += "</div>";
+  }
+
+  h += "</div>";
+  return h;
+}
+
+function parseSoalSekaligus(teks) {
+  let normal = String(teks || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+  if (!normal) {
+    return { totalBlocks: 0, valid: [], invalid: [] };
+  }
+
+  // Pecah menjadi blok soal berdasarkan 1 atau lebih baris kosong
+  let rawBlocks = normal.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
+
+  // Jika blok tidak dipisah baris kosong tapi ada penomoran baru setelah baris Kunci/Jawaban, pecah juga
+  let blocks = [];
+  for (let b = 0; b < rawBlocks.length; b++) {
+    let lines = rawBlocks[b].split("\n");
+    let cur = [];
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+      let isNewNumberedStart = /^\s*\d{1,3}[.)]\s+\S/.test(line);
+      let hasKeyBefore = cur.some(l => /^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=]/i.test(l.trim()));
+      if (isNewNumberedStart && hasKeyBefore && cur.length > 0) {
+        blocks.push(cur.join("\n").trim());
+        cur = [line];
+      } else {
+        cur.push(line);
+      }
+    }
+    if (cur.length > 0) blocks.push(cur.join("\n").trim());
+  }
+
+  let valid = [];
+  let invalid = [];
+
+  for (let idx = 0; idx < blocks.length; idx++) {
+    let lines = blocks[idx].split("\n").map(l => l.trim()).filter(Boolean);
+    let nomorTeks = String(idx + 1);
+    let mode = "tanya"; // tanya | opsi | kunci
+    let currentOpt = null;
+    let tanyaParts = [];
+    let opts = { a: "", b: "", c: "", d: "", e: "" };
+    let optCount = 0;
+    let kunci = "";
+    let masalah = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+
+      // Cek baris kunci: Kunci: B, Jawaban: B, Kunci Jawaban: B (case-insensitive)
+      let mKunci = line.match(/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]?\s*([A-Ea-e])\s*$/i);
+      if (mKunci) {
+        kunci = mKunci[1].toUpperCase();
+        mode = "kunci";
+        currentOpt = null;
+        continue;
+      }
+
+      // Cek baris kunci yang menunjuk ke huruf di luar A-E atau kosong
+      if (/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]?/i.test(line)) {
+        let rawK = line.replace(/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]?\s*/i, "").trim();
+        kunci = rawK ? rawK.toUpperCase() : "__INVALID__";
+        mode = "kunci";
+        currentOpt = null;
+        continue;
+      }
+
+      // Cek baris pilihan A. / A) .. E. / E)
+      let mOpt = line.match(/^([A-Ea-e])[.)]\s*(.*)$/);
+      if (mOpt && mode !== "kunci") {
+        let huruf = mOpt[1].toLowerCase();
+        currentOpt = huruf;
+        mode = "opsi";
+        opts[huruf] = mOpt[2].trim();
+        continue;
+      }
+
+      // Baris lanjutan
+      if (mode === "tanya") {
+        if (tanyaParts.length === 0) {
+          let mNum = line.match(/^(\d{1,3})[.)]\s*(.*)$/);
+          if (mNum) {
+            nomorTeks = mNum[1];
+            if (mNum[2].trim()) tanyaParts.push(mNum[2].trim());
+          } else {
+            tanyaParts.push(line);
+          }
+        } else {
+          tanyaParts.push(line);
+        }
+      } else if (mode === "opsi" && currentOpt) {
+        opts[currentOpt] = (opts[currentOpt] ? opts[currentOpt] + " " : "") + line;
+      }
+    }
+
+    let tanya = tanyaParts.join(" ").trim();
+    let tersedia = ["a", "b", "c", "d", "e"].filter(k => opts[k] !== "");
+    optCount = tersedia.length;
+
+    if (!tanya) masalah.push("pertanyaan kosong");
+    if (optCount < 2) masalah.push("pilihan kurang dari 2 (terbaca " + optCount + ")");
+    if (!kunci) {
+      masalah.push("kunci jawaban tidak ada");
+    } else if (!["A", "B", "C", "D", "E"].includes(kunci)) {
+      masalah.push("kunci jawaban tidak valid ('" + kunci + "')");
+    } else if (!opts[kunci.toLowerCase()]) {
+      masalah.push("kunci " + kunci + " menunjuk pilihan yang tidak ada");
+    }
+
+    if (masalah.length > 0) {
+      invalid.push({
+        nomor: nomorTeks,
+        alasan: masalah.join(", ")
+      });
+    } else {
+      let itemSoal = {
+        tipe: "pg",
+        tanya: tanya,
+        a: opts.a,
+        b: opts.b,
+        c: opts.c,
+        d: opts.d,
+        kunci: kunci
+      };
+      if (opts.e !== "") {
+        itemSoal.e = opts.e;
+      }
+      valid.push({
+        nomorAsli: nomorTeks,
+        soal: itemSoal
+      });
+    }
+  }
+
+  return {
+    totalBlocks: blocks.length,
+    valid: valid,
+    invalid: invalid
+  };
+}
+
+function periksaSoalImpor(ujianId) {
+  let st = getImportState(ujianId);
+  let ta = document.getElementById("importText_" + ujianId);
+  let teks = ta ? ta.value : st.rawText;
+  st.rawText = teks;
+  st.statusMsg = "";
+  st.statusType = "";
+
+  let hasil = parseSoalSekaligus(teks);
+  if (hasil.totalBlocks === 0) {
+    st.preview = null;
+    st.statusMsg = "Teks soal masih kosong. Tempel daftar soal terlebih dahulu.";
+    st.statusType = "err";
+    renderUjian();
+    return;
+  }
+
+  st.preview = hasil;
+  if (hasil.valid.length === 0) {
+    st.statusMsg = "Tidak ada soal valid yang siap disimpan. Perbaiki soal yang bermasalah lalu klik Periksa Soal lagi.";
+    st.statusType = "warn";
+  }
+  renderUjian();
+}
+
+async function simpanSemuaSoalImpor(ujianId) {
+  let st = getImportState(ujianId);
+  if (!st.preview || st.preview.valid.length === 0) {
+    alert("Tidak ada soal valid untuk disimpan. Klik Periksa Soal terlebih dahulu.");
+    return;
+  }
+  let u = getUjianList().find(x => x.id === ujianId);
+  if (!u) {
+    st.statusMsg = "Gagal menyimpan: ujian tujuan tidak ditemukan.";
+    st.statusType = "err";
+    renderUjian();
+    return;
+  }
+
+  if (!Array.isArray(u.soal)) u.soal = [];
+  let soalBaru = st.preview.valid.map(item => item.soal);
+  let salinanSoalLama = u.soal.slice();
+
+  st.saving = true;
+  st.statusMsg = "";
+  st.statusType = "";
+  renderUjian();
+
+  u.soal = salinanSoalLama.concat(soalBaru);
+  let ok = await simpanPath("data/_ujian", data._ujian);
+
+  st.saving = false;
+  if (ok) {
+    let jumlahTersimpan = soalBaru.length;
+    st.rawText = "";
+    st.preview = null;
+    st.statusMsg = "Berhasil menyimpan " + jumlahTersimpan + " soal ke ujian \"" + u.judul + "\".";
+    st.statusType = "ok";
+    let ta = document.getElementById("importText_" + ujianId);
+    if (ta) ta.value = "";
+    renderUjian();
+  } else {
+    u.soal = salinanSoalLama;
+    st.statusMsg = "Gagal menyimpan soal ke Firebase. Periksa koneksi internet lalu coba lagi (teks tidak dihapus).";
+    st.statusType = "err";
+    renderUjian();
+  }
+}
+
 function renderDetailUjianGuru(u) {
   let soal = Array.isArray(u.soal) ? u.soal : [];
   let hasil = getHasilUjianList().filter(x => x.ujianId === u.id);
   let h = "<hr style='border:0;border-top:1px solid #eee;margin:10px 0;'>";
 
-  // Tambah Soal PG / Uraian
   h += "<h4>Tambah Soal Baru</h4>";
   h += "<select id='qTipe_" + u.id + "' onchange=\"toggleTipeSoal('" + u.id + "')\"><option value='pg'>Pilihan Ganda (A, B, C, D)</option><option value='uraian'>Soal Uraian</option></select>";
   h += "<textarea id='qTanya_" + u.id + "' placeholder='Tulis pertanyaan soal...'></textarea>";
@@ -1224,20 +1552,25 @@ function renderDetailUjianGuru(u) {
   h += "<label>Kunci Jawaban</label><select id='qKunci_" + u.id + "'><option>A</option><option>B</option><option>C</option><option>D</option></select>";
   h += "</div>";
   h += "<button class='hijau' onclick=\"tambahSoalUjian('" + u.id + "')\">Simpan Soal</button>";
+  h += "<button class='ungu' onclick=\"toggleImporSoal('" + u.id + "')\">" + (importUjianId === u.id ? "Sembunyikan Impor Soal Sekaligus" : "Impor Soal Sekaligus") + "</button>";
 
-  // Daftar Soal
+  if (importUjianId === u.id) {
+    h += renderPanelImporSoal(u);
+  }
+
   h += "<h4>Daftar Soal (" + soal.length + ")</h4>";
   if (soal.length === 0) h += "<p class='kecil'>Belum ada soal.</p>";
   for (let i = 0; i < soal.length; i++) {
     let q = soal[i];
     h += "<div class='baris'><div style='flex:1;'><b>" + (i + 1) + ". [" + (q.tipe === "uraian" ? "URAIAN" : "PG") + "]</b> " + aman(q.tanya);
     if (q.tipe !== "uraian") {
-      h += "<br><span class='kecil'>A: " + aman(q.a) + " | B: " + aman(q.b) + " | C: " + aman(q.c) + " | D: " + aman(q.d) + " | <b>Kunci: " + aman(q.kunci) + "</b></span>";
+      let optText = "A: " + aman(q.a) + " | B: " + aman(q.b) + " | C: " + aman(q.c) + " | D: " + aman(q.d);
+      if (q.e) optText += " | E: " + aman(q.e);
+      h += "<br><span class='kecil'>" + optText + " | <b>Kunci: " + aman(q.kunci) + "</b></span>";
     }
     h += "</div><div><button class='merah' onclick=\"hapusSoalUjian('" + u.id + "'," + i + ")\">Hapus</button></div></div>";
   }
 
-  // Daftar Siswa Yang Sudah Ujian & Penilaian Uraian
   h += "<h4>Daftar Peserta & Nilai Ujian (" + hasil.length + ")</h4>";
   if (hasil.length === 0) {
     h += "<p class='kecil'>Belum ada siswa yang mengumpulkan ujian ini.</p>";
@@ -1258,7 +1591,6 @@ function renderDetailUjianGuru(u) {
       h += "<td><b>" + aman(hs.nilaiAkhir) + "</b></td>";
       h += "<td><button class='oranye' style='padding:4px 8px;font-size:12px;' onclick=\"izinkanUlangUjian('" + hs.id + "')\">" + (hs.izinUlang ? "Diizinkan Ulang" : "Izinkan Ulang") + "</button></td></tr>";
 
-      // Tampilkan jawaban uraian siswa jika ada
       if (hs.adaUraian && Array.isArray(hs.jawaban)) {
         let jUr = hs.jawaban.filter(j => j.tipe === "uraian").map((j, idx) => "Uraian " + (idx + 1) + ": " + (j.isi || "(kosong)")).join(" | ");
         h += "<tr><td colspan='6' class='kecil' style='background:#fffdf2;'><b>Jawaban Uraian " + aman(hs.namaSiswa) + ":</b> " + aman(jUr) + "</td></tr>";
@@ -1271,6 +1603,7 @@ function renderDetailUjianGuru(u) {
 
 function toggleKelolaUjian(id) {
   ujianLihatId = (ujianLihatId === id) ? null : id;
+  if (ujianLihatId !== id && importUjianId === id) importUjianId = null;
   renderUjian();
 }
 function toggleTipeSoal(id) {
@@ -1295,6 +1628,7 @@ async function hapusUjian(id) {
   if (!confirm("Hapus ujian ini beserta semua soalnya?")) return;
   data._ujian = getUjianList().filter(x => x.id !== id);
   if (ujianLihatId === id) ujianLihatId = null;
+  if (importUjianId === id) importUjianId = null;
   await simpanPath("data/_ujian", data._ujian);
   renderUjian();
 }
