@@ -837,14 +837,14 @@ function hitungNilaiAkhir(praktik, pengetahuan, sikap, ujian) {
 function renderNilai() {
   let d = kd();
   let h = "<h2>Nilai Kelas " + aman(kelasAktif) + "</h2>";
-
+if (guru) {
   h += "<div class='box-info'>";
   h += "<b>Download Nilai Seluruh Siswa (Excel .xlsx)</b><br>";
   h += "<div class='grid-2' style='margin-top:6px;'>";
   h += "<select id='pilihKelasExcelNilai'><option value='SEMUA'>Semua Kelas (5A, 5B, 6A, 6B)</option><option value='5A' " + (kelasAktif==="5A"?"selected":"") + ">Kelas 5A</option><option value='5B' " + (kelasAktif==="5B"?"selected":"") + ">Kelas 5B</option><option value='6A' " + (kelasAktif==="6A"?"selected":"") + ">Kelas 6A</option><option value='6B' " + (kelasAktif==="6B"?"selected":"") + ">Kelas 6B</option></select>";
   h += "<button class='hijau' onclick='downloadExcelNilai()'>Download Nilai Seluruh Siswa</button>";
   h += "</div></div>";
-
+  }
   if (d.siswa.length > 0) {
     h += "<h3>Rekap Nilai Siswa Kelas " + aman(kelasAktif) + "</h3>";
     h += "<div class='table-wrap'><table><thead><tr><th>No</th><th>Nama Siswa</th><th>Praktik</th><th>Pengetahuan</th><th>Sikap</th><th>Nilai Akhir</th><th>Ujian Online</th></tr></thead><tbody>";
