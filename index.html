@@ -304,6 +304,7 @@ async function muat() {
   try {
     setStatus("Memuat data...");
     let r = await fetch(FIREBASE_URL + "/data.json");
+    if (!r.ok) throw new Error("HTTP " + r.status);
     let hasil = await r.json();
     if (hasil && typeof hasil === "object") data = hasil;
     setStatus("Tersambung online");
@@ -1994,7 +1995,7 @@ function renderUjianGuru(el) {
     for (let i = 0; i < daftarTetap.length; i++) {
       let nm = daftarTetap[i];
       h += "<div class='roster-item'><span><b>" + (i + 1) + ".</b> " + aman(nm) + "</span>";
-      h += "<button type='button' class='merah' style='padding:4px 10px;font-size:12px;' onclick="hapusNamaRosterTetap('" + amanAttr(rosterKelasDipilih) + "'," + i + ")">Hapus</button></div>";
+      h += "<button type='button' class='merah' style='padding:4px 10px;font-size:12px;' onclick=\"hapusNamaRosterTetap('" + amanAttr(rosterKelasDipilih) + "'," + i + ")\">Hapus</button></div>";
     }
   }
   h += "</div></div>";
