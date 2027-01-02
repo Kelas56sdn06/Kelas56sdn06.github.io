@@ -1171,7 +1171,7 @@ function mulaiUjianSiswa() {
   let man = document.getElementById("uSiswaNamaManual");
   let nm = (sel && sel.value) ? sel.value.trim() : (man ? man.value.trim() : "");
   let uId = document.getElementById("uPilihUjian").value;
-  let pass = document.getElementById("uPassSiswa").value.trim();
+  let pass = document.getEle jimentById("uPassSiswa").value.trim();
 
   if (!nm) { alert("Pilih atau isi nama kamu terlebih dahulu."); return; }
   let u = getUjianList().find(x => x.id === uId);
@@ -1397,7 +1397,7 @@ function renderUjianGuru(el) {
     for (let i = 0; i < daftarTetap.length; i++) {
       let nm = daftarTetap[i];
       h += "<div class='roster-item'><span><b>" + (i + 1) + ".</b> " + aman(nm) + "</span>";
-      h += "<button type='button' class='merah' style='padding:4px 10px;font-size:12px;' onclick="hapusNamaRosterTetap('" + amanAttr(rosterKelasDipilih) + "'," + i + ")">Hapus</button></div>";
+    h += "<button type='button' class='merah' style='padding:4px 10px;font-size:12px;' onclick=\"hapusNamaRosterTetap('" + amanAttr(rosterKelasDipilih) + "'," + i + ")\">Hapus</button></div>";
     }
   }
   h += "</div></div>";
