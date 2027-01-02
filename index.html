@@ -950,12 +950,12 @@ function renderAbsen() {
   let h = "<h2>Absen Kelas " + aman(kelasAktif) + "</h2>";
   h += "<p><b>" + aman(tglTampil) + "</b></p>";
 
-  h += "<div class='box-info'>";
+ if (guru) { h += "<div class='box-info'>";
   h += "<b>Download Rekap Absen (Excel .xlsx)</b>";
   h += "<div class='grid-2' style='margin-top:6px;'>";
   h += "<select id='jenisRekapAbsen'><option value='harian'>Per Hari (" + aman(tglTampil) + ")</option><option value='bulanan'>Per Bulan (" + BULAN_ID[new Date().getMonth()] + " " + new Date().getFullYear() + ")</option><option value='tahunan'>Per Tahun (" + new Date().getFullYear() + ")</option></select>";
   h += "<button class='hijau' onclick='downloadExcelAbsen()'>Download Rekap Absen</button>";
-  h += "</div></div>";
+  h += "</div></div>";}
 
   if (d.siswa.length === 0) {
     h += "<p class='kecil'>Belum ada siswa. Tambah dulu di menu Tugas.</p>";
