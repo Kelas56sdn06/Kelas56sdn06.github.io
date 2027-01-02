@@ -49,6 +49,7 @@
   .badge.hijau { background: var(--hijau); }
   .badge.merah { background: var(--merah); }
   .badge.oranye { background: var(--oranye); }
+  .badge.ungu { background: var(--ungu); }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
   .box-info { background: #f3f7ff; border-left: 4px solid var(--primary); padding: 10px 12px; border-radius: 6px; margin: 8px 0; font-size: 13.5px; }
@@ -138,7 +139,7 @@ let timerInterval = null;
 let sisaDetik = 0;
 let pesertaUjianNama = "";
 let pesertaUjianKelas = "";
-let ujianLihatId = null; // untuk guru melihat jawaban & menilai uraian
+let ujianLihatId = null; // untuk guru melihat jawaban & menilai esai/uraian
 
 // State Impor Soal Sekaligus (per ID ujian)
 let importUjianId = null;
@@ -174,6 +175,24 @@ function getUjianList() {
 function getHasilUjianList() {
   if (!Array.isArray(data._hasilUjian)) data._hasilUjian = [];
   return data._hasilUjian;
+}
+
+// Normalisasi tipe soal lama agar tetap terbaca sebagai Pilihan Ganda
+function normalTipeSoal(q) {
+  if (!q || !q.tipe) return "pg";
+  let t = String(q.tipe).toLowerCase();
+  if (t === "isian") return "isian";
+  if (t === "esai" || t === "uraian") return "esai";
+  return "pg";
+}
+function normalisasiTeksIsian(s) {
+  return String(s == null ? "" : s).toLowerCase().trim().replace(/\s+/g, " ");
+}
+function cekJawabanIsianBenar(jawabanSiswa, kunciStr) {
+  let j = normalisasiTeksIsian(jawabanSiswa);
+  if (!j) return false;
+  let daftarKunci = String(kunciStr || "").split("|").map(x => normalisasiTeksIsian(x)).filter(Boolean);
+  return daftarKunci.includes(j);
 }
 
 function aman(s) {
@@ -1012,6 +1031,39 @@ function renderUjianPortalSiswa(el) {
   h += "<label>Pilih Ujian</label><select id='uPilihUjian'>" + opsiUjian + "</select>";
   h += "<label>Password Ujian (dari guru)</label><input type='password' id='uPassSiswa' placeholder='Masukkan password ujian'>";
   h += "<button class='hijau' onclick='mulaiUjianSiswa()'>Mulai Ujian</button>";
+
+  // Tampilkan riwayat hasil ujian siswa jika sudah pernah mengumpulkan
+  if (namaSiswa) {
+    let hasilSiswa = getHasilUjianList().filter(x => x.kelas === kelasAktif && x.namaSiswa === namaSiswa);
+    if (hasilSiswa.length > 0) {
+      h += "<div class='card' style='margin-top:14px;border:1px solid #d0d9ff;'>";
+      h += "<h3>Hasil Ujian Kamu (" + aman(namaSiswa) + ")</h3>";
+      for (let i = 0; i < hasilSiswa.length; i++) {
+        let hs = hasilSiswa[i];
+        let adaIsian = (hs.totalIsian || 0) > 0;
+        let adaEsai = Boolean(hs.adaEsai || hs.adaUraian);
+        let nilaiEsaiAda = (hs.nilaiEsai !== "" && hs.nilaiEsai != null) || (hs.nilaiUraian !== "" && hs.nilaiUraian != null);
+        h += "<div class='baris'><div style='flex:1;'>";
+        h += "<b>" + aman(hs.judulUjian) + "</b><br>";
+        let rincian = [];
+        if ((hs.totalPG || 0) > 0) rincian.push("PG: <b>" + aman(hs.nilaiPG) + "</b> (" + hs.benarPG + "/" + hs.totalPG + ")");
+        if (adaIsian) rincian.push("Isian: <b>" + aman(hs.nilaiIsian) + "</b> (" + hs.benarIsian + "/" + hs.totalIsian + ")");
+        if (adaEsai) {
+          if (nilaiEsaiAda) {
+            let nEs = (hs.nilaiEsai !== "" && hs.nilaiEsai != null) ? hs.nilaiEsai : hs.nilaiUraian;
+            rincian.push("Esai: <b>" + aman(nEs) + "</b>");
+          } else {
+            rincian.push("<span style='color:var(--oranye);font-weight:600;'>Esai: menunggu penilaian guru</span>");
+          }
+        }
+        h += "<span class='kecil'>" + rincian.join(" &bull; ") + "</span><br>";
+        h += "<span class='kecil'>" + aman(hs.waktuKumpul) + "</span>";
+        h += "</div><div><b>Total: " + aman(hs.nilaiAkhir) + "</b></div></div>";
+      }
+      h += "</div>";
+    }
+  }
+
   el.innerHTML = h;
 }
 
@@ -1082,9 +1134,14 @@ function renderUjianKerjakanSiswa() {
 
   for (let i = 0; i < soal.length; i++) {
     let q = soal[i];
+    let tipe = normalTipeSoal(q);
     h += "<div class='card'><b>" + (i + 1) + ". " + aman(q.tanya) + "</b>";
-    if (q.tipe === "uraian") {
-      h += "<textarea id='jUjian_" + i + "' rows='3' placeholder='Tulis jawaban uraian di sini...'></textarea>";
+    if (tipe === "isian") {
+      h += " <span class='badge oranye'>Isian Singkat</span>";
+      h += "<input type='text' id='jUjian_" + i + "' placeholder='Ketik jawaban singkat di sini...'>";
+    } else if (tipe === "esai") {
+      h += " <span class='badge ungu'>Esai</span>";
+      h += "<textarea id='jUjian_" + i + "' rows='4' placeholder='Tulis jawaban esai lengkap di sini...'></textarea>";
     } else {
       let opsi = [
         { k: "A", v: q.a || "" },
@@ -1106,6 +1163,18 @@ function renderUjianKerjakanSiswa() {
   document.getElementById("ujian").innerHTML = h;
 }
 
+function hitungTotalNilaiUjian(nilaiPG, totalPG, nilaiIsian, totalIsian, nilaiEsai, adaEsai) {
+  let komponen = [];
+  if (totalPG > 0) komponen.push(nilaiPG);
+  if (totalIsian > 0) komponen.push(nilaiIsian);
+  if (adaEsai && nilaiEsai !== "" && nilaiEsai != null && !isNaN(Number(nilaiEsai))) {
+    komponen.push(Number(nilaiEsai));
+  }
+  if (komponen.length === 0) return 0;
+  let total = komponen.reduce((a, b) => a + b, 0);
+  return Math.round(total / komponen.length);
+}
+
 async function kumpulkanUjianSiswa(otomatis) {
   if (!otomatis && !confirm("Yakin ingin mengumpulkan jawaban ujian sekarang?")) return;
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
@@ -1114,14 +1183,24 @@ async function kumpulkanUjianSiswa(otomatis) {
   if (!u) return;
   let soal = Array.isArray(u.soal) ? u.soal : [];
   let jawaban = [];
-  let jmlPG = 0, benarPG = 0, jmlUraian = 0;
+  let jmlPG = 0, benarPG = 0;
+  let jmlIsian = 0, benarIsian = 0;
+  let jmlEsai = 0;
 
   for (let i = 0; i < soal.length; i++) {
     let q = soal[i];
-    if (q.tipe === "uraian") {
-      jmlUraian++;
+    let tipe = normalTipeSoal(q);
+    if (tipe === "isian") {
+      jmlIsian++;
       let el = document.getElementById("jUjian_" + i);
-      jawaban.push({ tipe: "uraian", isi: el ? el.value.trim() : "" });
+      let isi = el ? el.value.trim() : "";
+      let isBenar = cekJawabanIsianBenar(isi, q.kunci);
+      if (isBenar) benarIsian++;
+      jawaban.push({ tipe: "isian", isi: isi, benar: isBenar });
+    } else if (tipe === "esai") {
+      jmlEsai++;
+      let el = document.getElementById("jUjian_" + i);
+      jawaban.push({ tipe: "esai", isi: el ? el.value.trim() : "" });
     } else {
       jmlPG++;
       let pilih = document.querySelector("input[name='jUjian_" + i + "']:checked");
@@ -1132,7 +1211,9 @@ async function kumpulkanUjianSiswa(otomatis) {
   }
 
   let nilaiPG = jmlPG > 0 ? Math.round((benarPG / jmlPG) * 100) : 0;
-  let nilaiAkhir = jmlUraian === 0 ? nilaiPG : nilaiPG;
+  let nilaiIsian = jmlIsian > 0 ? Math.round((benarIsian / jmlIsian) * 100) : 0;
+  let adaEsai = jmlEsai > 0;
+  let nilaiAkhir = hitungTotalNilaiUjian(nilaiPG, jmlPG, nilaiIsian, jmlIsian, "", adaEsai);
 
   let hasilList = getHasilUjianList();
   let idxLama = hasilList.findIndex(x => x.ujianId === u.id && x.kelas === pesertaUjianKelas && x.namaSiswa === pesertaUjianNama);
@@ -1147,8 +1228,13 @@ async function kumpulkanUjianSiswa(otomatis) {
     nilaiPG: nilaiPG,
     benarPG: benarPG,
     totalPG: jmlPG,
-    nilaiUraian: jmlUraian > 0 ? "" : 0,
-    adaUraian: jmlUraian > 0,
+    nilaiIsian: nilaiIsian,
+    benarIsian: benarIsian,
+    totalIsian: jmlIsian,
+    nilaiUraian: adaEsai ? "" : 0,
+    nilaiEsai: adaEsai ? "" : 0,
+    adaUraian: adaEsai,
+    adaEsai: adaEsai,
     nilaiAkhir: nilaiAkhir,
     izinUlang: false
   };
@@ -1171,7 +1257,13 @@ async function kumpulkanUjianSiswa(otomatis) {
 
   ujianModeSiswa = false;
   ujianAktifId = null;
-  alert("Ujian selesai! Jawaban berhasil dikirim.\nNilai Pilihan Ganda kamu: " + nilaiPG + (jmlUraian > 0 ? "\n(Soal uraian akan dinilai oleh guru)" : ""));
+
+  let pesan = "Ujian selesai! Jawaban berhasil dikirim.";
+  if (jmlPG > 0) pesan += "\nNilai Pilihan Ganda: " + nilaiPG + " (" + benarPG + "/" + jmlPG + ")";
+  if (jmlIsian > 0) pesan += "\nNilai Isian Singkat: " + nilaiIsian + " (" + benarIsian + "/" + jmlIsian + ")";
+  if (adaEsai) pesan += "\nSoal Esai: menunggu penilaian guru";
+  pesan += "\nNilai Sementara/Akhir: " + nilaiAkhir;
+  alert(pesan);
   render();
 }
 
@@ -1247,34 +1339,36 @@ function syncImportText(ujianId, val) {
   st.rawText = val;
 }
 
-const CONTOH_FORMAT_IMPOR = `1. Pertanyaan pertama?
+const CONTOH_FORMAT_IMPOR = `1. Pertanyaan pilihan ganda?
 A. Pilihan pertama
 B. Pilihan kedua
 C. Pilihan ketiga
 D. Pilihan keempat
-Kunci: B
+Kunci: A
 
-2. Pertanyaan kedua?
-A. Pilihan pertama
-B. Pilihan kedua
-C. Pilihan ketiga
-D. Pilihan keempat
-Kunci: C`;
+2. [ISIAN] Ibukota Indonesia adalah ...
+Kunci: Jakarta|DKI Jakarta
+
+3. [ESAI] Jelaskan manfaat pemanasan sebelum berolahraga!
+Kunci: Pedoman jawaban untuk guru (boleh dikosongkan)`;
 
 function renderPanelImporSoal(u) {
   let st = getImportState(u.id);
   let h = "<div id='importPanel_" + u.id + "' class='import-panel'>";
   h += "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;'>";
-  h += "<h4 style='margin:0;'>Impor Soal Sekaligus &mdash; " + aman(u.judul) + "</h4>";
+  h += "<h4 style='margin:0;'>Impor Soal Sekaligus (Campuran) &mdash; " + aman(u.judul) + "</h4>";
   h += "<button class='abu' style='padding:5px 10px;font-size:12px;' onclick=\"toggleImporSoal('" + amanAttr(u.id) + "')\">Tutup Impor</button>";
   h += "</div>";
 
   h += "<div class='box-info' style='margin-top:8px;'>";
-  h += "<b>Petunjuk Format:</b> Tempel banyak soal sekaligus. Nomor soal (<code>1.</code> atau <code>1)</code>) boleh ada/tidak, pilihan <code>A.</code>/<code>A)</code> (4 pilihan A&ndash;D, atau 5 pilihan A&ndash;E), baris kunci boleh <code>Kunci:</code>, <code>Jawaban:</code>, atau <code>Kunci Jawaban:</code> (huruf besar/kecil), baris kosong antar soal boleh 1 atau lebih, dan teks pertanyaan/pilihan boleh lebih dari 1 baris.";
+  h += "<b>Petunjuk Format Campuran:</b> Dalam satu kali tempel boleh campur 3 jenis soal:<br>";
+  h += "&bull; <b>Pilihan Ganda:</b> nomor + pertanyaan + opsi <code>A.</code>&ndash;<code>D.</code> (atau <code>E.</code>) + <code>Kunci: A</code>.<br>";
+  h += "&bull; <b>Isian Singkat:</b> awali pertanyaan dengan <code>[ISIAN]</code> + <code>Kunci: jawaban1|jawaban2</code> (tidak peka huruf besar/kecil &amp; spasi berlebih).<br>";
+  h += "&bull; <b>Esai:</b> awali pertanyaan dengan <code>[ESAI]</code> + <code>Kunci: pedoman jawaban</code> (boleh dikosongkan).";
   h += "</div>";
 
   h += "<label for='importText_" + u.id + "'>Tempel Daftar Soal</label>";
-  h += "<textarea id='importText_" + u.id + "' class='import-textarea' placeholder='Tempel soal di sini...' oninput=\"syncImportText('" + amanAttr(u.id) + "', this.value)\">" + aman(st.rawText) + "</textarea>";
+  h += "<textarea id='importText_" + u.id + "' class='import-textarea' placeholder='Tempel soal PG, [ISIAN], dan [ESAI] di sini...' oninput=\"syncImportText('" + amanAttr(u.id) + "', this.value)\">" + aman(st.rawText) + "</textarea>";
 
   h += "<div class='kecil'><b>Contoh Format:</b></div>";
   h += "<div class='import-example'>" + aman(CONTOH_FORMAT_IMPOR) + "</div>";
@@ -1297,7 +1391,11 @@ function renderPanelImporSoal(u) {
     let pv = st.preview;
     h += "<div class='card' style='margin-top:10px;border:1px solid #cfd8dc;'>";
     h += "<b>Pratinjau Hasil Pemeriksaan</b><br>";
-    h += "<span class='kecil'>Total blok terbaca: <b>" + pv.totalBlocks + "</b> &bull; Valid siap simpan: <b style='color:var(--hijau);'>" + pv.valid.length + "</b> &bull; Bermasalah: <b style='color:var(--merah);'>" + pv.invalid.length + "</b></span>";
+    h += "<span class='kecil'>Total blok terbaca: <b>" + pv.totalBlocks + "</b> &bull; ";
+    h += "PG: <b style='color:var(--primary);'>" + pv.countPG + "</b> &bull; ";
+    h += "Isian: <b style='color:var(--oranye);'>" + pv.countIsian + "</b> &bull; ";
+    h += "Esai: <b style='color:var(--ungu);'>" + pv.countEsai + "</b> &bull; ";
+    h += "Bermasalah: <b style='color:var(--merah);'>" + pv.invalid.length + "</b></span>";
 
     if (pv.invalid.length > 0) {
       h += "<div class='box-warn' style='margin-top:8px;'>";
@@ -1314,14 +1412,25 @@ function renderPanelImporSoal(u) {
       for (let i = 0; i < pv.valid.length; i++) {
         let item = pv.valid[i];
         let q = item.soal;
-        let opsiRingkas = ["A", "B", "C", "D"].map(k => k + ": " + (q[k.toLowerCase()] || "")).join(" | ");
-        if (q.e) opsiRingkas += " | E: " + q.e;
         h += "<div class='preview-item'>";
-        h += "<b>" + (i + 1) + ".</b> " + aman(q.tanya) + " <span class='badge hijau'>Kunci: " + aman(q.kunci) + "</span>";
+        if (q.tipe === "isian") {
+          h += "<b>" + (i + 1) + ".</b> <span class='badge oranye'>ISIAN</span> " + aman(q.tanya) + " <span class='badge hijau'>Kunci: " + aman(q.kunci) + "</span>";
+        } else if (q.tipe === "esai") {
+          h += "<b>" + (i + 1) + ".</b> <span class='badge ungu'>ESAI</span> " + aman(q.tanya);
+          if (q.kunci) {
+            h += "<br><span class='kecil'>Pedoman guru: " + aman(q.kunci) + "</span>";
+          } else {
+            h += "<br><span class='kecil'>Pedoman guru: (kosong)</span>";
+          }
+        } else {
+          let opsiRingkas = ["A", "B", "C", "D"].map(k => k + ": " + (q[k.toLowerCase()] || "")).join(" | ");
+          if (q.e) opsiRingkas += " | E: " + q.e;
+          h += "<b>" + (i + 1) + ".</b> <span class='badge'>PG</span> " + aman(q.tanya) + " <span class='badge hijau'>Kunci: " + aman(q.kunci) + "</span>";
+          h += "<br><span class='kecil'>" + aman(opsiRingkas) + "</span>";
+        }
         if (item.nomorAsli !== (i + 1)) {
           h += " <span class='kecil'>(no. teks: " + aman(item.nomorAsli) + ")</span>";
         }
-        h += "<br><span class='kecil'>" + aman(opsiRingkas) + "</span>";
         h += "</div>";
       }
       h += "</div>";
@@ -1336,13 +1445,13 @@ function renderPanelImporSoal(u) {
 function parseSoalSekaligus(teks) {
   let normal = String(teks || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
   if (!normal) {
-    return { totalBlocks: 0, valid: [], invalid: [] };
+    return { totalBlocks: 0, valid: [], invalid: [], countPG: 0, countIsian: 0, countEsai: 0 };
   }
 
   // Pecah menjadi blok soal berdasarkan 1 atau lebih baris kosong
   let rawBlocks = normal.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
 
-  // Jika blok tidak dipisah baris kosong tapi ada penomoran baru setelah baris Kunci/Jawaban, pecah juga
+  // Jika blok tidak dipisah baris kosong tapi ada penomoran baru setelah baris Kunci/Jawaban atau tag [ISIAN]/[ESAI], pecah juga
   let blocks = [];
   for (let b = 0; b < rawBlocks.length; b++) {
     let lines = rawBlocks[b].split("\n");
@@ -1350,8 +1459,12 @@ function parseSoalSekaligus(teks) {
     for (let i = 0; i < lines.length; i++) {
       let line = lines[i];
       let isNewNumberedStart = /^\s*\d{1,3}[.)]\s+\S/.test(line);
+      let isTagStart = /^\s*\[(?:ISIAN|ESAI)\]/i.test(line);
       let hasKeyBefore = cur.some(l => /^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=]/i.test(l.trim()));
-      if (isNewNumberedStart && hasKeyBefore && cur.length > 0) {
+      if ((isNewNumberedStart && (hasKeyBefore || cur.length > 0 && /^\s*(?:\d{1,3}[.)]\s*)?\[(?:ISIAN|ESAI)\]/i.test(line))) && cur.length > 0) {
+        blocks.push(cur.join("\n").trim());
+        cur = [line];
+      } else if (isTagStart && cur.length > 0 && hasKeyBefore) {
         blocks.push(cur.join("\n").trim());
         cur = [line];
       } else {
@@ -1363,10 +1476,89 @@ function parseSoalSekaligus(teks) {
 
   let valid = [];
   let invalid = [];
+  let countPG = 0, countIsian = 0, countEsai = 0;
 
   for (let idx = 0; idx < blocks.length; idx++) {
     let lines = blocks[idx].split("\n").map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) continue;
+
     let nomorTeks = String(idx + 1);
+    let firstLine = lines[0];
+    let mNumFirst = firstLine.match(/^(\d{1,3})[.)]\s*(.*)$/);
+    let firstContent = firstLine;
+    if (mNumFirst) {
+      nomorTeks = mNumFirst[1];
+      firstContent = mNumFirst[2].trim();
+    }
+
+    // Deteksi jenis soal dari tag [ISIAN] atau [ESAI]
+    if (/^\[ISIAN\]/i.test(firstContent)) {
+      let tanyaParts = [firstContent.replace(/^\[ISIAN\]\s*/i, "").trim()].filter(Boolean);
+      let kunci = "";
+      let mode = "tanya";
+      for (let i = 1; i < lines.length; i++) {
+        let line = lines[i];
+        let mKunci = line.match(/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]\s*(.*)$/i);
+        if (mKunci) {
+          kunci = mKunci[1].trim();
+          mode = "kunci";
+          continue;
+        }
+        if (mode === "tanya") {
+          tanyaParts.push(line);
+        } else if (mode === "kunci") {
+          kunci = (kunci ? kunci + " " : "") + line;
+        }
+      }
+      let tanya = tanyaParts.join(" ").trim();
+      let masalah = [];
+      if (!tanya) masalah.push("pertanyaan isian kosong");
+      if (!kunci) masalah.push("kunci jawaban isian tidak ada");
+
+      if (masalah.length > 0) {
+        invalid.push({ nomor: nomorTeks, alasan: "[ISIAN] " + masalah.join(", ") });
+      } else {
+        countIsian++;
+        valid.push({
+          nomorAsli: nomorTeks,
+          soal: { tipe: "isian", tanya: tanya, kunci: kunci }
+        });
+      }
+      continue;
+    }
+
+    if (/^\[ESAI\]/i.test(firstContent)) {
+      let tanyaParts = [firstContent.replace(/^\[ESAI\]\s*/i, "").trim()].filter(Boolean);
+      let kunci = "";
+      let mode = "tanya";
+      for (let i = 1; i < lines.length; i++) {
+        let line = lines[i];
+        let mKunci = line.match(/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]\s*(.*)$/i);
+        if (mKunci) {
+          kunci = mKunci[1].trim();
+          mode = "kunci";
+          continue;
+        }
+        if (mode === "tanya") {
+          tanyaParts.push(line);
+        } else if (mode === "kunci") {
+          kunci = (kunci ? kunci + "\n" : "") + line;
+        }
+      }
+      let tanya = tanyaParts.join(" ").trim();
+      if (!tanya) {
+        invalid.push({ nomor: nomorTeks, alasan: "[ESAI] pertanyaan esai kosong" });
+      } else {
+        countEsai++;
+        valid.push({
+          nomorAsli: nomorTeks,
+          soal: { tipe: "esai", tanya: tanya, kunci: kunci }
+        });
+      }
+      continue;
+    }
+
+    // Default: Pilihan Ganda (logika lama dipertahankan)
     let mode = "tanya"; // tanya | opsi | kunci
     let currentOpt = null;
     let tanyaParts = [];
@@ -1378,7 +1570,6 @@ function parseSoalSekaligus(teks) {
     for (let i = 0; i < lines.length; i++) {
       let line = lines[i];
 
-      // Cek baris kunci: Kunci: B, Jawaban: B, Kunci Jawaban: B (case-insensitive)
       let mKunci = line.match(/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]?\s*([A-Ea-e])\s*$/i);
       if (mKunci) {
         kunci = mKunci[1].toUpperCase();
@@ -1387,7 +1578,6 @@ function parseSoalSekaligus(teks) {
         continue;
       }
 
-      // Cek baris kunci yang menunjuk ke huruf di luar A-E atau kosong
       if (/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]?/i.test(line)) {
         let rawK = line.replace(/^(?:kunci(?:\s+jawaban)?|jawaban)\s*[:=-]?\s*/i, "").trim();
         kunci = rawK ? rawK.toUpperCase() : "__INVALID__";
@@ -1396,7 +1586,6 @@ function parseSoalSekaligus(teks) {
         continue;
       }
 
-      // Cek baris pilihan A. / A) .. E. / E)
       let mOpt = line.match(/^([A-Ea-e])[.)]\s*(.*)$/);
       if (mOpt && mode !== "kunci") {
         let huruf = mOpt[1].toLowerCase();
@@ -1406,7 +1595,6 @@ function parseSoalSekaligus(teks) {
         continue;
       }
 
-      // Baris lanjutan
       if (mode === "tanya") {
         if (tanyaParts.length === 0) {
           let mNum = line.match(/^(\d{1,3})[.)]\s*(.*)$/);
@@ -1441,9 +1629,10 @@ function parseSoalSekaligus(teks) {
     if (masalah.length > 0) {
       invalid.push({
         nomor: nomorTeks,
-        alasan: masalah.join(", ")
+        alasan: "[PG] " + masalah.join(", ")
       });
     } else {
+      countPG++;
       let itemSoal = {
         tipe: "pg",
         tanya: tanya,
@@ -1466,7 +1655,10 @@ function parseSoalSekaligus(teks) {
   return {
     totalBlocks: blocks.length,
     valid: valid,
-    invalid: invalid
+    invalid: invalid,
+    countPG: countPG,
+    countIsian: countIsian,
+    countEsai: countEsai
   };
 }
 
@@ -1545,11 +1737,23 @@ function renderDetailUjianGuru(u) {
   let h = "<hr style='border:0;border-top:1px solid #eee;margin:10px 0;'>";
 
   h += "<h4>Tambah Soal Baru</h4>";
-  h += "<select id='qTipe_" + u.id + "' onchange=\"toggleTipeSoal('" + u.id + "')\"><option value='pg'>Pilihan Ganda (A, B, C, D)</option><option value='uraian'>Soal Uraian</option></select>";
+  h += "<select id='qTipe_" + u.id + "' onchange=\"toggleTipeSoal('" + u.id + "')\">";
+  h += "<option value='pg'>Pilihan Ganda (A, B, C, D)</option>";
+  h += "<option value='isian'>Isian Singkat</option>";
+  h += "<option value='esai'>Esai</option>";
+  h += "</select>";
   h += "<textarea id='qTanya_" + u.id + "' placeholder='Tulis pertanyaan soal...'></textarea>";
   h += "<div id='qOpsiPG_" + u.id + "'>";
   h += "<div class='grid-2'><input id='qA_" + u.id + "' placeholder='Pilihan A'><input id='qB_" + u.id + "' placeholder='Pilihan B'><input id='qC_" + u.id + "' placeholder='Pilihan C'><input id='qD_" + u.id + "' placeholder='Pilihan D'></div>";
   h += "<label>Kunci Jawaban</label><select id='qKunci_" + u.id + "'><option>A</option><option>B</option><option>C</option><option>D</option></select>";
+  h += "</div>";
+  h += "<div id='qOpsiIsian_" + u.id + "' class='sembunyi'>";
+  h += "<label>Kunci Jawaban Isian Singkat (boleh lebih dari 1, pisah dengan | )</label>";
+  h += "<input id='qKunciIsian_" + u.id + "' placeholder='Contoh: Jakarta|DKI Jakarta'>";
+  h += "</div>";
+  h += "<div id='qOpsiEsai_" + u.id + "' class='sembunyi'>";
+  h += "<label>Pedoman Jawaban Esai untuk Guru (opsional)</label>";
+  h += "<textarea id='qKunciEsai_" + u.id + "' rows='2' placeholder='Boleh dikosongkan...'></textarea>";
   h += "</div>";
   h += "<button class='hijau' onclick=\"tambahSoalUjian('" + u.id + "')\">Simpan Soal</button>";
   h += "<button class='ungu' onclick=\"toggleImporSoal('" + u.id + "')\">" + (importUjianId === u.id ? "Sembunyikan Impor Soal Sekaligus" : "Impor Soal Sekaligus") + "</button>";
@@ -1562,11 +1766,17 @@ function renderDetailUjianGuru(u) {
   if (soal.length === 0) h += "<p class='kecil'>Belum ada soal.</p>";
   for (let i = 0; i < soal.length; i++) {
     let q = soal[i];
-    h += "<div class='baris'><div style='flex:1;'><b>" + (i + 1) + ". [" + (q.tipe === "uraian" ? "URAIAN" : "PG") + "]</b> " + aman(q.tanya);
-    if (q.tipe !== "uraian") {
+    let tipe = normalTipeSoal(q);
+    let labelTipe = tipe === "isian" ? "ISIAN" : (tipe === "esai" ? "ESAI" : "PG");
+    h += "<div class='baris'><div style='flex:1;'><b>" + (i + 1) + ". [" + labelTipe + "]</b> " + aman(q.tanya);
+    if (tipe === "pg") {
       let optText = "A: " + aman(q.a) + " | B: " + aman(q.b) + " | C: " + aman(q.c) + " | D: " + aman(q.d);
       if (q.e) optText += " | E: " + aman(q.e);
       h += "<br><span class='kecil'>" + optText + " | <b>Kunci: " + aman(q.kunci) + "</b></span>";
+    } else if (tipe === "isian") {
+      h += "<br><span class='kecil'><b>Kunci Isian:</b> " + aman(q.kunci) + "</span>";
+    } else if (tipe === "esai" && q.kunci) {
+      h += "<br><span class='kecil'><b>Pedoman Guru:</b> " + aman(q.kunci) + "</span>";
     }
     h += "</div><div><button class='merah' onclick=\"hapusSoalUjian('" + u.id + "'," + i + ")\">Hapus</button></div></div>";
   }
@@ -1575,25 +1785,31 @@ function renderDetailUjianGuru(u) {
   if (hasil.length === 0) {
     h += "<p class='kecil'>Belum ada siswa yang mengumpulkan ujian ini.</p>";
   } else {
-    h += "<div class='table-wrap'><table><thead><tr><th>No</th><th>Nama Siswa</th><th>Nilai PG</th><th>Nilai Uraian</th><th>Nilai Akhir</th><th>Aksi</th></tr></thead><tbody>";
+    h += "<div class='table-wrap'><table><thead><tr><th>No</th><th>Nama Siswa</th><th>Nilai PG</th><th>Nilai Isian</th><th>Nilai Esai</th><th>Nilai Akhir</th><th>Aksi</th></tr></thead><tbody>";
     for (let i = 0; i < hasil.length; i++) {
       let hs = hasil[i];
+      let adaEsai = Boolean(hs.adaEsai || hs.adaUraian);
+      let nilaiEsaiVal = (hs.nilaiEsai !== "" && hs.nilaiEsai != null) ? hs.nilaiEsai : ((hs.nilaiUraian !== "" && hs.nilaiUraian != null) ? hs.nilaiUraian : "");
+      let pgText = (hs.totalPG || 0) > 0 ? (aman(hs.nilaiPG) + " (" + hs.benarPG + "/" + hs.totalPG + ")") : "-";
+      let isianText = (hs.totalIsian || 0) > 0 ? (aman(hs.nilaiIsian) + " (" + hs.benarIsian + "/" + hs.totalIsian + ")") : "-";
+
       h += "<tr><td>" + (i + 1) + "</td><td><b>" + aman(hs.namaSiswa) + "</b><br><span class='kecil'>" + aman(hs.waktuKumpul) + "</span></td>";
-      h += "<td>" + aman(hs.nilaiPG) + " (" + hs.benarPG + "/" + hs.totalPG + ")</td>";
+      h += "<td>" + pgText + "</td>";
+      h += "<td>" + isianText + "</td>";
       h += "<td>";
-      if (hs.adaUraian) {
-        h += "<input type='number' min='0' max='100' id='nUr_" + hs.id + "' value='" + aman(hs.nilaiUraian) + "' style='width:65px;padding:4px;' placeholder='0-100'>";
+      if (adaEsai) {
+        h += "<input type='number' min='0' max='100' id='nUr_" + hs.id + "' value='" + aman(nilaiEsaiVal) + "' style='width:65px;padding:4px;' placeholder='0-100'>";
         h += "<button class='hijau' style='padding:4px 8px;font-size:12px;' onclick=\"simpanNilaiUraian('" + hs.id + "')\">Simpan</button>";
       } else {
-        h += "0 (tidak ada)";
+        h += "-";
       }
       h += "</td>";
       h += "<td><b>" + aman(hs.nilaiAkhir) + "</b></td>";
       h += "<td><button class='oranye' style='padding:4px 8px;font-size:12px;' onclick=\"izinkanUlangUjian('" + hs.id + "')\">" + (hs.izinUlang ? "Diizinkan Ulang" : "Izinkan Ulang") + "</button></td></tr>";
 
-      if (hs.adaUraian && Array.isArray(hs.jawaban)) {
-        let jUr = hs.jawaban.filter(j => j.tipe === "uraian").map((j, idx) => "Uraian " + (idx + 1) + ": " + (j.isi || "(kosong)")).join(" | ");
-        h += "<tr><td colspan='6' class='kecil' style='background:#fffdf2;'><b>Jawaban Uraian " + aman(hs.namaSiswa) + ":</b> " + aman(jUr) + "</td></tr>";
+      if (adaEsai && Array.isArray(hs.jawaban)) {
+        let jEs = hs.jawaban.filter(j => j.tipe === "esai" || j.tipe === "uraian").map((j, idx) => "Esai " + (idx + 1) + ": " + (j.isi || "(kosong)")).join(" | ");
+        h += "<tr><td colspan='7' class='kecil' style='background:#fffdf2;'><b>Jawaban Esai " + aman(hs.namaSiswa) + ":</b> " + aman(jEs) + "</td></tr>";
       }
     }
     h += "</tbody></table></div>";
@@ -1608,7 +1824,11 @@ function toggleKelolaUjian(id) {
 }
 function toggleTipeSoal(id) {
   let t = document.getElementById("qTipe_" + id).value;
-  document.getElementById("qOpsiPG_" + id).classList.toggle("sembunyi", t === "uraian");
+  document.getElementById("qOpsiPG_" + id).classList.toggle("sembunyi", t !== "pg");
+  let isianEl = document.getElementById("qOpsiIsian_" + id);
+  let esaiEl = document.getElementById("qOpsiEsai_" + id);
+  if (isianEl) isianEl.classList.toggle("sembunyi", t !== "isian");
+  if (esaiEl) esaiEl.classList.toggle("sembunyi", t !== "esai");
 }
 async function buatUjianBaru() {
   let judul = document.getElementById("newUJudul").value.trim();
@@ -1640,8 +1860,13 @@ async function tambahSoalUjian(id) {
   let tanya = document.getElementById("qTanya_" + id).value.trim();
   if (!tanya) { alert("Pertanyaan soal belum diisi."); return; }
 
-  if (tipe === "uraian") {
-    u.soal.push({ tipe: "uraian", tanya: tanya });
+  if (tipe === "isian") {
+    let kIsian = document.getElementById("qKunciIsian_" + id).value.trim();
+    if (!kIsian) { alert("Kunci jawaban isian singkat belum diisi."); return; }
+    u.soal.push({ tipe: "isian", tanya: tanya, kunci: kIsian });
+  } else if (tipe === "esai") {
+    let kEsai = document.getElementById("qKunciEsai_" + id).value.trim();
+    u.soal.push({ tipe: "esai", tanya: tanya, kunci: kEsai });
   } else {
     u.soal.push({
       tipe: "pg",
@@ -1667,11 +1892,19 @@ async function simpanNilaiUraian(hasilId) {
   let hs = getHasilUjianList().find(x => x.id === hasilId);
   if (!hs) return;
   let val = document.getElementById("nUr_" + hasilId).value;
-  let nUr = val === "" ? 0 : Math.max(0, Math.min(100, Number(val)));
-  hs.nilaiUraian = nUr;
-  hs.nilaiAkhir = hs.totalPG > 0 ? Math.round((hs.nilaiPG + nUr) / 2) : nUr;
+  let nEs = val === "" ? 0 : Math.max(0, Math.min(100, Number(val)));
+  hs.nilaiUraian = nEs;
+  hs.nilaiEsai = nEs;
+  hs.nilaiAkhir = hitungTotalNilaiUjian(
+    hs.nilaiPG || 0,
+    hs.totalPG || 0,
+    hs.nilaiIsian || 0,
+    hs.totalIsian || 0,
+    nEs,
+    true
+  );
   await simpanPath("data/_hasilUjian", data._hasilUjian);
-  alert("Nilai uraian disimpan! Nilai akhir ujian " + hs.namaSiswa + " sekarang: " + hs.nilaiAkhir);
+  alert("Nilai esai disimpan! Nilai akhir ujian " + hs.namaSiswa + " sekarang: " + hs.nilaiAkhir);
   render();
 }
 async function izinkanUlangUjian(hasilId) {
