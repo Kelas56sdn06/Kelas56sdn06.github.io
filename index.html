@@ -1171,7 +1171,7 @@ function mulaiUjianSiswa() {
   let man = document.getElementById("uSiswaNamaManual");
   let nm = (sel && sel.value) ? sel.value.trim() : (man ? man.value.trim() : "");
   let uId = document.getElementById("uPilihUjian").value;
-  let pass = document.getEle jimentById("uPassSiswa").value.trim();
+  let pass = document.getElementById("uPassSiswa").value.trim();
 
   if (!nm) { alert("Pilih atau isi nama kamu terlebih dahulu."); return; }
   let u = getUjianList().find(x => x.id === uId);
